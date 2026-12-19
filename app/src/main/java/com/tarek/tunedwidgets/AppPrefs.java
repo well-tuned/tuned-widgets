@@ -189,6 +189,33 @@ public final class AppPrefs {
         prefs(context).edit().putInt(KEY_WALLPAPER_OFFSET_X, Math.max(0, Math.min(100, percent))).apply();
     }
 
+    public static void saveStyleBounds(Context context, int style, int left, int top, int right, int bottom) {
+        prefs(context).edit()
+                .putString("style_bounds_" + style, left + "," + top + "," + right + "," + bottom)
+                .apply();
+    }
+
+    public static int[] getStyleBounds(Context context, int style) {
+        String raw = prefs(context).getString("style_bounds_" + style, null);
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+        String[] parts = raw.split(",");
+        if (parts.length != 4) {
+            return null;
+        }
+        try {
+            return new int[]{
+                    Integer.parseInt(parts[0]),
+                    Integer.parseInt(parts[1]),
+                    Integer.parseInt(parts[2]),
+                    Integer.parseInt(parts[3])
+            };
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public static void saveWidgetBounds(Context context, int appWidgetId, int left, int top, int right, int bottom) {
         prefs(context).edit()
                 .putString("bounds_" + appWidgetId, left + "," + top + "," + right + "," + bottom)

@@ -201,6 +201,27 @@ public class MainActivity extends Activity {
             applyGlassChange();
         });
 
+        Button autoAlignBtn = new Button(this);
+        autoAlignBtn.setAllCaps(false);
+        boolean accessOn = WidgetBoundsAccessibilityService.isServiceEnabled(this);
+        autoAlignBtn.setText(accessOn
+                ? "Auto-Align Now (Go to Home Screen)"
+                : "Enable Auto-Align (Accessibility)");
+        autoAlignBtn.setOnClickListener(v -> {
+            if (!WidgetBoundsAccessibilityService.isServiceEnabled(this)) {
+                Toast.makeText(this, "Enable 'Tuned Widgets' in Accessibility, then open your Home Screen once", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            } else {
+                WidgetBoundsAccessibilityService.requestCalibration();
+                Toast.makeText(this, "Calibration active — go to your Home Screen now!", Toast.LENGTH_LONG).show();
+                Intent home = new Intent(Intent.ACTION_MAIN);
+                home.addCategory(Intent.CATEGORY_HOME);
+                home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(home);
+            }
+        });
+        container.addView(autoAlignBtn);
+
         Button alignBtn = new Button(this);
         alignBtn.setAllCaps(false);
         alignBtn.setText("Drag on Full Wallpaper to Align");

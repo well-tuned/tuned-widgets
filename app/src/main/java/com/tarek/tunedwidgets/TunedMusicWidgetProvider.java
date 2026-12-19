@@ -165,6 +165,7 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             int outH = style == AppPrefs.STYLE_MINIMAL_PILL ? 150 : 220;
             float corner = style == AppPrefs.STYLE_MINIMAL_PILL ? 75f : 44f;
+            int[] autoBounds = AppPrefs.getStyleBounds(context, style);
             return ArtworkProcessor.createLiquidGlassCardBitmap(
                     MediaState.wallpaperBitmap,
                     640,
@@ -178,7 +179,7 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
                     AppPrefs.getGlassMaterial(context),
                     AppPrefs.getWallpaperOffsetX(context),
                     AppPrefs.getWallpaperOffsetY(context),
-                    null,
+                    autoBounds,
                     dm.widthPixels,
                     dm.heightPixels
             );

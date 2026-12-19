@@ -273,12 +273,22 @@ public final class ArtworkProcessor {
                 visY = (srcH - visH) / 2;
             }
 
-            cropW = Math.max(10, Math.round(visW * 0.90f));
-            cropH = Math.max(10, Math.min(visH, Math.round(cropW * ((float) outH / (float) outW))));
-            int maxX = Math.max(0, visW - cropW);
-            int maxY = Math.max(0, visH - cropH);
-            cropX = visX + Math.round(maxX * (Math.max(0, Math.min(100, offsetXPercent)) / 100f));
-            cropY = visY + Math.round(maxY * (Math.max(0, Math.min(100, offsetYPercent)) / 100f));
+            if (screenBounds != null && screenBounds.length == 4) {
+                // Exact pixel coordinates from AccessibilityService mapped through CENTER_CROP!
+                float scaleX = (float) visW / (float) screenW;
+                float scaleY = (float) visH / (float) screenH;
+                cropX = visX + Math.round(screenBounds[0] * scaleX);
+                cropY = visY + Math.round(screenBounds[1] * scaleY);
+                cropW = Math.max(10, Math.round((screenBounds[2] - screenBounds[0]) * scaleX));
+                cropH = Math.max(10, Math.round((screenBounds[3] - screenBounds[1]) * scaleY));
+            } else {
+                cropW = Math.max(10, Math.round(visW * 0.90f));
+                cropH = Math.max(10, Math.min(visH, Math.round(cropW * ((float) outH / (float) outW))));
+                int maxX = Math.max(0, visW - cropW);
+                int maxY = Math.max(0, visH - cropH);
+                cropX = visX + Math.round(maxX * (Math.max(0, Math.min(100, offsetXPercent)) / 100f));
+                cropY = visY + Math.round(maxY * (Math.max(0, Math.min(100, offsetYPercent)) / 100f));
+            }
         } else {
             cropW = Math.max(10, Math.min(srcW, Math.round(srcW * 0.90f)));
             cropH = Math.max(10, Math.min(srcH, Math.round(cropW * ((float) outH / (float) outW))));
