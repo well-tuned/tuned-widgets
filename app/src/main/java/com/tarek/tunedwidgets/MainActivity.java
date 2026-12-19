@@ -201,6 +201,12 @@ public class MainActivity extends Activity {
             applyGlassChange();
         });
 
+        Button alignBtn = new Button(this);
+        alignBtn.setAllCaps(false);
+        alignBtn.setText("Drag on Full Wallpaper to Align");
+        alignBtn.setOnClickListener(v -> startActivity(new Intent(this, PositionPickerActivity.class)));
+        container.addView(alignBtn);
+
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Liquid Glass & Blur Settings")
                 .setView(container)

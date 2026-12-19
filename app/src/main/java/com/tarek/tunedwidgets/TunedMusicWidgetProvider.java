@@ -45,12 +45,6 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         if (intent == null || intent.getAction() == null) {
             return;
         }
-        // Automatically capture this widget's EXACT screen coordinates from the launcher!
-        Rect bounds = intent.getSourceBounds();
-        int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
-        if (bounds != null && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && bounds.width() > 0 && bounds.height() > 0) {
-            AppPrefs.saveWidgetBounds(context, widgetId, bounds.left, bounds.top, bounds.right, bounds.bottom);
-        }
         switch (intent.getAction()) {
             case ACTION_PLAY_PAUSE:
                 MediaNotificationListener.togglePlayPause(context);
@@ -159,9 +153,7 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
     }
 
     private static Bitmap buildPerWidgetGlassBackground(Context context, int appWidgetId, int style, int accent) {
-        int[] bounds = AppPrefs.getWidgetBounds(context, appWidgetId);
         if (AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
-                && bounds != null
                 && MediaState.wallpaperBitmap != null
                 && !MediaState.wallpaperBitmap.isRecycled()) {
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
@@ -180,7 +172,7 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
                     AppPrefs.getGlassMaterial(context),
                     AppPrefs.getWallpaperOffsetX(context),
                     AppPrefs.getWallpaperOffsetY(context),
-                    bounds,
+                    null,
                     dm.widthPixels,
                     dm.heightPixels
             );

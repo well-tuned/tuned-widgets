@@ -36,6 +36,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".PositionPickerActivity"
+            android:exported="false" />
+
         <service
             android:name=".MediaNotificationListener"
             android:exported="true"
