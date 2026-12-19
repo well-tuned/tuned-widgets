@@ -1,0 +1,117 @@
+package com.tarek.tunedwidgets;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.widget.RemoteViews;
+
+public class TunedMusicWidgetProvider extends AppWidgetProvider {
+
+    public static final String ACTION_PLAY_PAUSE = "com.tarek.tunedwidgets.ACTION_PLAY_PAUSE";
+    public static final String ACTION_NEXT = "com.tarek.tunedwidgets.ACTION_NEXT";
+    public static final String ACTION_PREV = "com.tarek.tunedwidgets.ACTION_PREV";
+    public static final String ACTION_OPEN_APP = "com.tarek.tunedwidgets.ACTION_OPEN_APP";
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        MediaNotificationListener.requestRefresh(context);
+        for (int appWidgetId : appWidgetIds) {
+            updateWidget(context, appWidgetManager, appWidgetId);
+        }
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (intent == null || intent.getAction() == null) {
+            return;
+        }
+        switch (intent.getAction()) {
+            case ACTION_PLAY_PAUSE:
+                MediaNotificationListener.togglePlayPause(context);
+                MediaState.isPlaying = !MediaState.isPlaying;
+                refreshAllWidgets(context);
+                break;
+            case ACTION_NEXT:
+                MediaNotificationListener.skipToNext(context);
+                break;
+            case ACTION_PREV:
+                MediaNotificationListener.skipToPrevious(context);
+                break;
+            case ACTION_OPEN_APP:
+                MediaNotificationListener.openTargetApp(context);
+                break;
+            default:
+                break;
+        }
+    }
+
+    public static void refreshAllWidgets(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        if (manager == null) {
+            return;
+        }
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, TunedMusicWidgetProvider.class));
+        for (int id : ids) {
+            updateWidget(context, manager, id);
+        }
+    }
+
+    private static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId) {
+        MediaState.ensureDefaultBitmaps();
+
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_tuned_music);
+
+        // Bind actions.
+        views.setOnClickPendingIntent(R.id.tuned_info_container, createBroadcastPendingIntent(context, ACTION_OPEN_APP, 10));
+        views.setOnClickPendingIntent(R.id.tuned_btn_prev, createBroadcastPendingIntent(context, ACTION_PREV, 11));
+        views.setOnClickPendingIntent(R.id.tuned_btn_play_pause, createBroadcastPendingIntent(context, ACTION_PLAY_PAUSE, 12));
+        views.setOnClickPendingIntent(R.id.tuned_btn_next, createBroadcastPendingIntent(context, ACTION_NEXT, 13));
+
+        int accent = MediaState.accentColor;
+
+        // Track title & artist.
+        views.setTextViewText(R.id.tuned_title, MediaState.title);
+        views.setTextColor(R.id.tuned_title, accent);
+        views.setTextViewText(R.id.tuned_artist, MediaState.artist);
+
+        // Live elapsed & total duration.
+        long livePos = MediaState.getLivePositionMs();
+        views.setTextViewText(R.id.tuned_elapsed, MediaState.formatTime(livePos));
+        views.setTextColor(R.id.tuned_elapsed, accent);
+        views.setTextViewText(R.id.tuned_duration, MediaState.formatTime(MediaState.durationMs));
+        views.setTextColor(R.id.tuned_duration, accent);
+
+        // Dynamic accent-colored progress bar with thumb dot.
+        views.setImageViewBitmap(
+                R.id.tuned_progress_img,
+                ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent)
+        );
+
+        // Blurred album art card & circular vinyl disc.
+        views.setImageViewBitmap(R.id.tuned_blurred_bg, MediaState.blurredBgBitmap);
+        views.setImageViewBitmap(R.id.tuned_disc_art, MediaState.discBitmap);
+
+        // Play/Pause icon inside the circular disc.
+        views.setImageViewResource(
+                R.id.tuned_btn_play_pause,
+                MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play
+        );
+
+        manager.updateAppWidget(appWidgetId, views);
+    }
+
+    private static PendingIntent createBroadcastPendingIntent(Context context, String action, int requestCode) {
+        Intent intent = new Intent(context, TunedMusicWidgetProvider.class);
+        intent.setAction(action);
+        return PendingIntent.getBroadcast(
+                context,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+    }
+}
