@@ -111,21 +111,20 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutRes);
 
         views.setOnClickPendingIntent(R.id.tuned_info_container, createBroadcastPendingIntent(context, providerClass, ACTION_OPEN_APP, appWidgetId, 10 + style * 10));
-        views.setOnClickPendingIntent(R.id.tuned_btn_play_pause, createBroadcastPendingIntent(context, providerClass, ACTION_PLAY_PAUSE, appWidgetId, 12 + style * 10));
         views.setOnClickPendingIntent(R.id.tuned_btn_next, createBroadcastPendingIntent(context, providerClass, ACTION_NEXT, appWidgetId, 13 + style * 10));
 
         views.setTextViewText(R.id.tuned_title, MediaState.title);
         views.setTextColor(R.id.tuned_title, style == AppPrefs.STYLE_VINYL_DISC ? accent : 0xFFFFFFFF);
         views.setTextViewText(R.id.tuned_artist, MediaState.artist);
 
-        views.setImageViewResource(
-                R.id.tuned_btn_play_pause,
-                MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play
-        );
-
         Bitmap widgetGlassBg = buildPerWidgetGlassBackground(context, appWidgetId, style, accent);
 
         if (style == AppPrefs.STYLE_MINIMAL_PILL) {
+            views.setOnClickPendingIntent(R.id.tuned_btn_play_pause, createBroadcastPendingIntent(context, providerClass, ACTION_PLAY_PAUSE, appWidgetId, 12 + style * 10));
+            views.setImageViewResource(
+                    R.id.tuned_btn_play_pause,
+                    MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play
+            );
             views.setImageViewBitmap(R.id.tuned_blurred_bg, widgetGlassBg);
             views.setImageViewBitmap(R.id.tuned_disc_art, MediaState.discBitmap);
         } else {
@@ -143,9 +142,16 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
             );
 
             if (style == AppPrefs.STYLE_WIDE_GLASS) {
+                views.setOnClickPendingIntent(R.id.tuned_btn_play_pause, createBroadcastPendingIntent(context, providerClass, ACTION_PLAY_PAUSE, appWidgetId, 12 + style * 10));
+                views.setImageViewResource(
+                        R.id.tuned_btn_play_pause,
+                        MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play
+                );
                 views.setImageViewBitmap(R.id.tuned_square_art, MediaState.squareArtBitmap);
             } else {
-                views.setImageViewBitmap(R.id.tuned_disc_art, MediaState.discBitmap);
+                // Vinyl Disc widget: no overlaid Play button; tapping the spinning disc toggles Play/Pause!
+                views.setOnClickPendingIntent(R.id.tuned_disc_art, createBroadcastPendingIntent(context, providerClass, ACTION_PLAY_PAUSE, appWidgetId, 12 + style * 10));
+                views.setImageViewBitmap(R.id.tuned_disc_art, MediaState.createSpinningVinylBitmap(context));
             }
         }
 

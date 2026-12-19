@@ -124,30 +124,13 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Overlapping circular vinyl/album art disc on the left -->
-    <FrameLayout
-        android:id="@+id/tuned_disc_container"
+    <!-- Overlapping spinning circular vinyl/album art disc on the left (tap disc to Play/Pause) -->
+    <ImageView
+        android:id="@+id/tuned_disc_art"
         android:layout_width="98dp"
         android:layout_height="98dp"
         android:layout_alignParentStart="true"
-        android:layout_centerVertical="true">
-
-        <ImageView
-            android:id="@+id/tuned_disc_art"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="Album Art"
-            android:scaleType="fitXY" />
-
-        <ImageButton
-            android:id="@+id/tuned_btn_play_pause"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_gravity="center"
-            android:background="@drawable/disc_btn_bg"
-            android:contentDescription="Play or Pause"
-            android:padding="8dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_play" />
-    </FrameLayout>
+        android:layout_centerVertical="true"
+        android:contentDescription="Album Art - Tap to Play or Pause"
+        android:scaleType="fitXY" />
 </RelativeLayout>

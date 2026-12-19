@@ -21,6 +21,7 @@ public final class MediaState {
     public static volatile long positionMs = 0L;
     public static volatile long lastUpdateElapsedMs = 0L;
     public static volatile boolean isPlaying = false;
+    public static volatile float vinylAngle = 0f;
     public static volatile int extractedAccentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
     public static volatile int accentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
     public static volatile Bitmap rawArt = null;
@@ -168,6 +169,10 @@ public final class MediaState {
         cachedMaterial = material;
         cachedOffsetX = offsetX;
         cachedOffsetY = offsetY;
+    }
+
+    public static Bitmap createSpinningVinylBitmap(Context context) {
+        return ArtworkProcessor.createCircularDiscBitmap(rawArt, accentColor, vinylAngle, true);
     }
 
     public static long getLivePositionMs() {

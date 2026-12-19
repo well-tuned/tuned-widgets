@@ -315,14 +315,14 @@ public class MainActivity extends Activity {
         ImageView bg = root.findViewById(R.id.tuned_blurred_bg);
         TextView title = root.findViewById(R.id.tuned_title);
         TextView artist = root.findViewById(R.id.tuned_artist);
-        ImageButton playPause = root.findViewById(R.id.tuned_btn_play_pause);
 
         title.setText(MediaState.title);
         title.setTextColor(style == AppPrefs.STYLE_VINYL_DISC ? accent : 0xFFFFFFFF);
         artist.setText(MediaState.artist);
-        playPause.setImageResource(MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
 
         if (style == AppPrefs.STYLE_MINIMAL_PILL) {
+            ImageButton playPause = root.findViewById(R.id.tuned_btn_play_pause);
+            playPause.setImageResource(MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
             bg.setImageBitmap(MediaState.blurredPillBgBitmap);
             ImageView disc = root.findViewById(R.id.tuned_disc_art);
             disc.setImageBitmap(MediaState.discBitmap);
@@ -339,11 +339,13 @@ public class MainActivity extends Activity {
             progress.setImageBitmap(ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent));
 
             if (style == AppPrefs.STYLE_WIDE_GLASS) {
+                ImageButton playPause = root.findViewById(R.id.tuned_btn_play_pause);
+                playPause.setImageResource(MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
                 ImageView square = root.findViewById(R.id.tuned_square_art);
                 square.setImageBitmap(MediaState.squareArtBitmap);
             } else {
                 ImageView disc = root.findViewById(R.id.tuned_disc_art);
-                disc.setImageBitmap(MediaState.discBitmap);
+                disc.setImageBitmap(MediaState.createSpinningVinylBitmap(this));
             }
         }
     }

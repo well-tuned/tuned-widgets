@@ -48,11 +48,20 @@ public final class ArtworkProcessor {
     }
 
     public static Bitmap createCircularDiscBitmap(Bitmap source, int borderColor) {
+        return createCircularDiscBitmap(source, borderColor, 0f, false);
+    }
+
+    public static Bitmap createCircularDiscBitmap(Bitmap source, int borderColor, float rotationDegrees, boolean showVinylHole) {
         int size = 320;
         Bitmap output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
         float radius = size / 2f;
         float strokeWidth = 10f;
+
+        canvas.save();
+        if (rotationDegrees != 0f) {
+            canvas.rotate(rotationDegrees, radius, radius);
+        }
 
         if (source != null && !source.isRecycled()) {
             Bitmap scaled = centerCropSquare(source, size);
@@ -78,6 +87,25 @@ public final class ArtworkProcessor {
             canvas.drawCircle(radius, radius, radius * 0.78f, groovePaint);
             canvas.drawCircle(radius, radius, radius * 0.62f, groovePaint);
             canvas.drawCircle(radius, radius, radius * 0.46f, groovePaint);
+        }
+
+        canvas.restore();
+
+        // Subtle classic vinyl record center hole & spindle ring.
+        if (showVinylHole) {
+            Paint outerRing = new Paint(Paint.ANTI_ALIAS_FLAG);
+            outerRing.setColor(0x66000000);
+            canvas.drawCircle(radius, radius, 26f, outerRing);
+
+            Paint accentRing = new Paint(Paint.ANTI_ALIAS_FLAG);
+            accentRing.setStyle(Paint.Style.STROKE);
+            accentRing.setStrokeWidth(3.5f);
+            accentRing.setColor(borderColor);
+            canvas.drawCircle(radius, radius, 22f, accentRing);
+
+            Paint holePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            holePaint.setColor(0xFF0D0D14);
+            canvas.drawCircle(radius, radius, 12f, holePaint);
         }
 
         // Vibrant outer accent ring.
