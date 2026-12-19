@@ -22,6 +22,8 @@ public final class MediaState {
     public static volatile long lastUpdateElapsedMs = 0L;
     public static volatile boolean isPlaying = false;
     public static volatile float vinylAngle = 0f;
+    public static volatile float liveSwipeX = -1f; // -1 = not receiving live swipe yet
+    public static volatile float liveSwipeY = -1f;
     public static volatile int extractedAccentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
     public static volatile int accentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
     public static volatile Bitmap rawArt = null;

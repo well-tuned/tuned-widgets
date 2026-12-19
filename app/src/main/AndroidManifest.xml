@@ -74,6 +74,7 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="com.tarek.tunedwallpaper.ACTION_WALLPAPER_CHANGED" />
+                <action android:name="com.tarek.tunedwallpaper.ACTION_WALLPAPER_OFFSET" />
             </intent-filter>
         </receiver>
 
