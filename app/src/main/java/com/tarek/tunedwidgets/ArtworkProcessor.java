@@ -179,6 +179,79 @@ public final class ArtworkProcessor {
         return output;
     }
 
+    /**
+     * Produces a real Liquid Glass frosted background from the wallpaper provided by tuned-wallpaper.
+     */
+    public static Bitmap createLiquidGlassCardBitmap(Bitmap wallpaper, int outW, int outH, float cornerRadius, int accentColor, int blurStrength) {
+        if (wallpaper == null || wallpaper.isRecycled()) {
+            return createBlurredCardBitmap(null, outW, outH, cornerRadius, accentColor, blurStrength);
+        }
+
+        Bitmap output = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(output);
+        RectF rect = new RectF(0f, 0f, outW, outH);
+
+        // Take a wide horizontal band from the wallpaper so it matches a home-screen widget naturally.
+        int srcW = wallpaper.getWidth();
+        int srcH = wallpaper.getHeight();
+        int cropH = Math.max(1, Math.min(srcH, Math.round(srcW * ((float) outH / (float) outW) * 1.4f)));
+        int cropY = Math.max(0, (srcH - cropH) / 2);
+        Bitmap band = Bitmap.createBitmap(wallpaper, 0, cropY, srcW, cropH);
+
+        int smallW = blurStrength >= 3 ? 24 : (blurStrength == 2 ? 36 : 52);
+        int smallH = Math.max(10, Math.round(smallW * ((float) outH / (float) outW)));
+        int radius = blurStrength >= 3 ? 11 : (blurStrength == 2 ? 8 : 5);
+
+        Bitmap small = Bitmap.createScaledBitmap(band, smallW, smallH, true);
+        if (band != wallpaper) {
+            band.recycle();
+        }
+        Bitmap blurred = fastBoxBlur(small, radius, 3);
+        small.recycle();
+
+        Bitmap scaledBlur = Bitmap.createScaledBitmap(blurred, outW, outH, true);
+        blurred.recycle();
+
+        ColorMatrix cm = new ColorMatrix();
+        cm.setSaturation(1.3f);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColorFilter(new ColorMatrixColorFilter(cm));
+        paint.setShader(new BitmapShader(scaledBlur, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint);
+        scaledBlur.recycle();
+
+        // Frosted liquid glass tint (translucent white sheen + subtle dark depth).
+        Paint frostPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        frostPaint.setShader(new LinearGradient(
+                0f, 0f, outW, outH,
+                0x36FFFFFF, 0x380A0A14,
+                Shader.TileMode.CLAMP
+        ));
+        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, frostPaint);
+
+        // Specular top-to-bottom glass reflection.
+        Paint glossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        glossPaint.setShader(new LinearGradient(
+                0f, 0f, 0f, outH * 0.55f,
+                0x38FFFFFF, 0x00FFFFFF,
+                Shader.TileMode.CLAMP
+        ));
+        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, glossPaint);
+
+        // Delicate specular glass rim.
+        Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        rimPaint.setStyle(Paint.Style.STROKE);
+        rimPaint.setStrokeWidth(2.5f);
+        rimPaint.setShader(new LinearGradient(
+                0f, 0f, outW, outH,
+                0x88FFFFFF, 0x22FFFFFF,
+                Shader.TileMode.CLAMP
+        ));
+        canvas.drawRoundRect(new RectF(1.25f, 1.25f, outW - 1.25f, outH - 1.25f), cornerRadius, cornerRadius, rimPaint);
+
+        return output;
+    }
+
     public static Bitmap createProgressBarBitmap(float fraction, int accentColor) {
         int width = 520;
         int height = 28;

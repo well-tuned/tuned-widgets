@@ -15,6 +15,10 @@ public final class AppPrefs {
     public static final String KEY_WIDGET_STYLE = "widget_style";
     public static final String KEY_ACCENT_MODE = "accent_mode";
     public static final String KEY_BLUR_STRENGTH = "blur_strength";
+    public static final String KEY_BACKDROP_MODE = "backdrop_mode";
+
+    public static final int BACKDROP_ALBUM = 0;
+    public static final int BACKDROP_LIQUID_GLASS = 1;
 
     public static final String TARGET_AUTO = "";
 
@@ -110,6 +114,14 @@ public final class AppPrefs {
 
     public static void setBlurStrength(Context context, int strength) {
         prefs(context).edit().putInt(KEY_BLUR_STRENGTH, strength).apply();
+    }
+
+    public static int getBackdropMode(Context context) {
+        return prefs(context).getInt(KEY_BACKDROP_MODE, BACKDROP_ALBUM);
+    }
+
+    public static void setBackdropMode(Context context, int mode) {
+        prefs(context).edit().putInt(KEY_BACKDROP_MODE, mode).apply();
     }
 
     public static String getStyleLabel(int style) {

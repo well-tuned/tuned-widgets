@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     private Button selectAppBtn;
     private Button selectColorBtn;
     private Button selectBlurBtn;
+    private Button selectBackdropBtn;
     private Button grantPermissionBtn;
     private Button openAppBtn;
 
@@ -52,6 +53,7 @@ public class MainActivity extends Activity {
         selectAppBtn = findViewById(R.id.btn_select_app);
         selectColorBtn = findViewById(R.id.btn_select_color);
         selectBlurBtn = findViewById(R.id.btn_select_blur);
+        selectBackdropBtn = findViewById(R.id.btn_select_backdrop);
         grantPermissionBtn = findViewById(R.id.btn_grant_permission);
         Button pinWidgetBtn = findViewById(R.id.btn_pin_widget);
         openAppBtn = findViewById(R.id.btn_open_ytm);
@@ -70,6 +72,7 @@ public class MainActivity extends Activity {
         selectAppBtn.setOnClickListener(v -> showTargetAppPicker());
         selectColorBtn.setOnClickListener(v -> showColorPicker());
         selectBlurBtn.setOnClickListener(v -> showBlurPicker());
+        selectBackdropBtn.setOnClickListener(v -> toggleBackdropMode());
 
         grantPermissionBtn.setOnClickListener(v ->
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -145,6 +148,27 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private void toggleBackdropMode() {
+        int current = AppPrefs.getBackdropMode(this);
+        if (current == AppPrefs.BACKDROP_ALBUM) {
+            boolean loaded = MediaState.loadWallpaperFromProvider(this);
+            if (!loaded) {
+                Toast.makeText(this, "Open Tuned Wallpaper & pick a folder first", Toast.LENGTH_LONG).show();
+                Intent launch = getPackageManager().getLaunchIntentForPackage("com.tarek.tunedwallpaper");
+                if (launch != null) {
+                    startActivity(launch);
+                }
+                return;
+            }
+            AppPrefs.setBackdropMode(this, AppPrefs.BACKDROP_LIQUID_GLASS);
+        } else {
+            AppPrefs.setBackdropMode(this, AppPrefs.BACKDROP_ALBUM);
+        }
+        MediaState.forceRebuild(this);
+        TunedMusicWidgetProvider.refreshAllWidgets(this);
+        updateUI();
+    }
+
     private void showBlurPicker() {
         String[] labels = new String[]{"Soft Blur", "Deep Blur", "Heavy Blur"};
         int checkedItem = Math.max(0, Math.min(2, AppPrefs.getBlurStrength(this) - 1));
@@ -190,6 +214,10 @@ public class MainActivity extends Activity {
         selectColorBtn.setText("Color: " + AppPrefs.getAccentLabel(AppPrefs.getAccentMode(this)));
         int blur = AppPrefs.getBlurStrength(this);
         selectBlurBtn.setText("Blur: " + (blur >= 3 ? "Heavy" : (blur == 2 ? "Deep" : "Soft")));
+        int backdrop = AppPrefs.getBackdropMode(this);
+        selectBackdropBtn.setText(backdrop == AppPrefs.BACKDROP_LIQUID_GLASS
+                ? "Backdrop: Liquid Glass (Tuned Wallpaper)"
+                : "Backdrop: Album Art Blur (Tap for Liquid Glass)");
         openAppBtn.setText(targetPkg.isEmpty() ? "Open YouTube Music" : "Open " + targetLabel);
 
         badgeVinyl.setText(style == AppPrefs.STYLE_VINYL_DISC ? "SELECTED" : "");
