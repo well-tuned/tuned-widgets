@@ -52,15 +52,39 @@
         </receiver>
 
         <receiver
-            android:name=".TunedMusicWidgetProvider"
+            android:name=".VinylDiscWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_name">
+            android:label="@string/widget_vinyl_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/tuned_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".WideGlassWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_wide_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wide_glass_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MinimalPillWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_pill_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/minimal_pill_widget_info" />
         </receiver>
     </application>
 </manifest>

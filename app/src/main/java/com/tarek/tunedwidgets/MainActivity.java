@@ -34,9 +34,6 @@ public class MainActivity extends Activity {
     private View previewVinyl;
     private View previewWide;
     private View previewPill;
-    private TextView badgeVinyl;
-    private TextView badgeWide;
-    private TextView badgePill;
 
     public static void notifyStateChanged() {
         MainActivity activity = currentActivity.get();
@@ -57,19 +54,15 @@ public class MainActivity extends Activity {
         selectBlurBtn = findViewById(R.id.btn_select_blur);
         selectBackdropBtn = findViewById(R.id.btn_select_backdrop);
         grantPermissionBtn = findViewById(R.id.btn_grant_permission);
-        Button pinWidgetBtn = findViewById(R.id.btn_pin_widget);
         openAppBtn = findViewById(R.id.btn_open_ytm);
 
         previewVinyl = findViewById(R.id.preview_vinyl);
         previewWide = findViewById(R.id.preview_wide);
         previewPill = findViewById(R.id.preview_pill);
-        badgeVinyl = findViewById(R.id.badge_style_vinyl);
-        badgeWide = findViewById(R.id.badge_style_wide);
-        badgePill = findViewById(R.id.badge_style_pill);
 
-        findViewById(R.id.card_style_vinyl).setOnClickListener(v -> selectStyle(AppPrefs.STYLE_VINYL_DISC));
-        findViewById(R.id.card_style_wide).setOnClickListener(v -> selectStyle(AppPrefs.STYLE_WIDE_GLASS));
-        findViewById(R.id.card_style_pill).setOnClickListener(v -> selectStyle(AppPrefs.STYLE_MINIMAL_PILL));
+        findViewById(R.id.btn_add_vinyl).setOnClickListener(v -> pinWidget(VinylDiscWidgetProvider.class, "Vinyl Disc"));
+        findViewById(R.id.btn_add_wide).setOnClickListener(v -> pinWidget(WideGlassWidgetProvider.class, "Wide Glass Bar"));
+        findViewById(R.id.btn_add_pill).setOnClickListener(v -> pinWidget(MinimalPillWidgetProvider.class, "Minimal Pill"));
 
         selectAppBtn.setOnClickListener(v -> showTargetAppPicker());
         selectColorBtn.setOnClickListener(v -> showColorPicker());
@@ -80,24 +73,17 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         );
 
-        pinWidgetBtn.setOnClickListener(v -> {
-            AppWidgetManager manager = AppWidgetManager.getInstance(this);
-            ComponentName provider = new ComponentName(this, TunedMusicWidgetProvider.class);
-            if (manager != null && manager.isRequestPinAppWidgetSupported()) {
-                manager.requestPinAppWidget(provider, null, null);
-            } else {
-                Toast.makeText(this, "Add 'Tuned Widgets' from your home screen widgets picker", Toast.LENGTH_LONG).show();
-            }
-        });
-
         openAppBtn.setOnClickListener(v -> MediaNotificationListener.openTargetApp(this));
     }
 
-    private void selectStyle(int style) {
-        AppPrefs.setWidgetStyle(this, style);
-        TunedMusicWidgetProvider.refreshAllWidgets(this);
-        updateUI();
-        Toast.makeText(this, "Applied: " + AppPrefs.getStyleLabel(style), Toast.LENGTH_SHORT).show();
+    private void pinWidget(Class<?> providerClass, String label) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(this);
+        ComponentName provider = new ComponentName(this, providerClass);
+        if (manager != null && manager.isRequestPinAppWidgetSupported()) {
+            manager.requestPinAppWidget(provider, null, null);
+        } else {
+            Toast.makeText(this, "Add 'Music — " + label + "' from your home screen widgets picker", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void showTargetAppPicker() {
@@ -141,9 +127,7 @@ public class MainActivity extends Activity {
                 .setTitle("Accent Color")
                 .setSingleChoiceItems(AppPrefs.ACCENT_LABELS, checkedItem, (dialog, which) -> {
                     AppPrefs.setAccentMode(this, AppPrefs.ACCENT_VALUES[which]);
-                    MediaState.forceRebuild(this);
-                    TunedMusicWidgetProvider.refreshAllWidgets(this);
-                    updateUI();
+                    applyGlassChange();
                     dialog.dismiss();
                 })
                 .setNegativeButton("Cancel", null)
@@ -155,7 +139,7 @@ public class MainActivity extends Activity {
         if (current == AppPrefs.BACKDROP_ALBUM) {
             boolean loaded = MediaState.loadWallpaperFromProvider(this);
             if (!loaded) {
-                Toast.makeText(this, "Open Tuned Wallpaper & pick a folder first", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Open Tuned WallpaperManager & pick a folder first", Toast.LENGTH_LONG).show();
                 Intent launch = getPackageManager().getLaunchIntentForPackage("com.tarek.tunedwallpaper");
                 if (launch != null) {
                     startActivity(launch);
@@ -166,9 +150,7 @@ public class MainActivity extends Activity {
         } else {
             AppPrefs.setBackdropMode(this, AppPrefs.BACKDROP_ALBUM);
         }
-        MediaState.forceRebuild(this);
-        TunedMusicWidgetProvider.refreshAllWidgets(this);
-        updateUI();
+        applyGlassChange();
     }
 
     private void showBlurPicker() {
@@ -287,7 +269,6 @@ public class MainActivity extends Activity {
     private void updateUI() {
         MediaState.ensureBitmaps(this);
         int accent = MediaState.accentColor;
-        int style = AppPrefs.getWidgetStyle(this);
         String targetPkg = AppPrefs.getTargetPackage(this);
         String targetLabel = AppPrefs.getAppDisplayLabel(this, targetPkg);
 
@@ -296,16 +277,9 @@ public class MainActivity extends Activity {
         selectBlurBtn.setText("Glass / Blur: " + AppPrefs.getBlurRadius(this) + "px");
         int backdrop = AppPrefs.getBackdropMode(this);
         selectBackdropBtn.setText(backdrop == AppPrefs.BACKDROP_LIQUID_GLASS
-                ? "Backdrop: Liquid Glass (Tuned Wallpaper)"
+                ? "Backdrop: Liquid Glass (Tuned WallpaperManager)"
                 : "Backdrop: Album Art Blur (Tap for Liquid Glass)");
         openAppBtn.setText(targetPkg.isEmpty() ? "Open YouTube Music" : "Open " + targetLabel);
-
-        badgeVinyl.setText(style == AppPrefs.STYLE_VINYL_DISC ? "SELECTED" : "");
-        badgeVinyl.setTextColor(accent);
-        badgeWide.setText(style == AppPrefs.STYLE_WIDE_GLASS ? "SELECTED" : "");
-        badgeWide.setTextColor(accent);
-        badgePill.setText(style == AppPrefs.STYLE_MINIMAL_PILL ? "SELECTED" : "");
-        badgePill.setTextColor(accent);
 
         boolean granted = MediaNotificationListener.isPermissionGranted(this);
         if (granted) {

@@ -29,7 +29,7 @@
             android:textColor="#FFB4C8"
             android:textSize="13sp" />
 
-        <!-- Controls Row: Linked App, Accent Color, Blur -->
+        <!-- Global Controls -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -71,7 +71,7 @@
                     android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     android:background="@drawable/btn_secondary_bg"
-                    android:text="Blur: Deep"
+                    android:text="Glass / Blur: 12px"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFFFF"
                     android:textSize="13sp" />
@@ -105,13 +105,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:text="Tap any card style to apply it to your home screen widget"
+            android:text="Each widget is independent — add as many as you want to your home screen"
             android:textColor="#66667A"
             android:textSize="12sp" />
 
-        <!-- Style 1: Vinyl Disc -->
+        <!-- Widget 1: Vinyl Disc -->
         <LinearLayout
-            android:id="@+id/card_style_vinyl"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="14dp"
@@ -130,18 +129,23 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Vinyl Disc"
+                    android:text="Vinyl Disc · 4×2"
                     android:textColor="#FFFFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/badge_style_vinyl"
+                <Button
+                    android:id="@+id/btn_add_vinyl"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="SELECTED"
-                    android:textColor="#FFFF649B"
-                    android:textSize="11sp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/btn_primary_bg"
+                    android:minWidth="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="+ Add"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -152,9 +156,8 @@
                 android:layout_height="108dp" />
         </LinearLayout>
 
-        <!-- Style 2: Wide Glass Bar -->
+        <!-- Widget 2: Wide Glass Bar -->
         <LinearLayout
-            android:id="@+id/card_style_wide"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="14dp"
@@ -173,18 +176,23 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Wide Glass Bar"
+                    android:text="Wide Glass Bar · 4×2"
                     android:textColor="#FFFFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/badge_style_wide"
+                <Button
+                    android:id="@+id/btn_add_wide"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=""
-                    android:textColor="#FFFF649B"
-                    android:textSize="11sp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/btn_primary_bg"
+                    android:minWidth="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="+ Add"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -195,9 +203,8 @@
                 android:layout_height="96dp" />
         </LinearLayout>
 
-        <!-- Style 3: Minimal Pill -->
+        <!-- Widget 3: Minimal Pill -->
         <LinearLayout
-            android:id="@+id/card_style_pill"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
@@ -216,18 +223,23 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Minimal Pill"
+                    android:text="Minimal Pill · 4×1"
                     android:textColor="#FFFFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/badge_style_pill"
+                <Button
+                    android:id="@+id/btn_add_pill"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=""
-                    android:textColor="#FFFF649B"
-                    android:textSize="11sp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/btn_primary_bg"
+                    android:minWidth="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="+ Add"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -238,23 +250,11 @@
                 android:layout_height="72dp" />
         </LinearLayout>
 
-        <!-- Primary Action Buttons -->
-        <Button
-            android:id="@+id/btn_pin_widget"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:background="@drawable/btn_primary_bg"
-            android:text="Add Selected Widget to Home Screen"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
+        <!-- Setup Actions -->
         <Button
             android:id="@+id/btn_grant_permission"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_marginTop="10dp"
             android:background="@drawable/btn_secondary_bg"
             android:text="Grant Notification Access"
             android:textAllCaps="false"

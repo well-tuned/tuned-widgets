@@ -8,18 +8,31 @@ import android.content.Context;
 import android.content.Intent;
 import android.widget.RemoteViews;
 
-public class TunedMusicWidgetProvider extends AppWidgetProvider {
+/**
+ * Shared base renderer for all Tuned Music home screen widgets.
+ * Each widget style subclasses this as its own independent AppWidgetProvider,
+ * so users can place multiple different widgets on the home screen at once.
+ */
+public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
 
     public static final String ACTION_PLAY_PAUSE = "com.tarek.tunedwidgets.ACTION_PLAY_PAUSE";
     public static final String ACTION_NEXT = "com.tarek.tunedwidgets.ACTION_NEXT";
     public static final String ACTION_PREV = "com.tarek.tunedwidgets.ACTION_PREV";
     public static final String ACTION_OPEN_APP = "com.tarek.tunedwidgets.ACTION_OPEN_APP";
 
+    private static final Class<?>[] ALL_PROVIDERS = new Class<?>[]{
+            VinylDiscWidgetProvider.class,
+            WideGlassWidgetProvider.class,
+            MinimalPillWidgetProvider.class
+    };
+
+    protected abstract int getStyle();
+
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
         MediaNotificationListener.requestRefresh(context);
         for (int appWidgetId : appWidgetIds) {
-            updateWidget(context, appWidgetManager, appWidgetId);
+            updateWidgetForStyle(context, appWidgetManager, appWidgetId, getStyle(), getClass());
         }
     }
 
@@ -54,15 +67,33 @@ public class TunedMusicWidgetProvider extends AppWidgetProvider {
         if (manager == null) {
             return;
         }
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, TunedMusicWidgetProvider.class));
-        for (int id : ids) {
-            updateWidget(context, manager, id);
+        for (Class<?> providerClass : ALL_PROVIDERS) {
+            int style = styleForProvider(providerClass);
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, providerClass));
+            for (int id : ids) {
+                updateWidgetForStyle(context, manager, id, style, providerClass);
+            }
         }
     }
 
-    private static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId) {
+    private static int styleForProvider(Class<?> cls) {
+        if (cls == WideGlassWidgetProvider.class) {
+            return AppPrefs.STYLE_WIDE_GLASS;
+        }
+        if (cls == MinimalPillWidgetProvider.class) {
+            return AppPrefs.STYLE_MINIMAL_PILL;
+        }
+        return AppPrefs.STYLE_VINYL_DISC;
+    }
+
+    private static void updateWidgetForStyle(
+            Context context,
+            AppWidgetManager manager,
+            int appWidgetId,
+            int style,
+            Class<?> providerClass
+    ) {
         MediaState.ensureBitmaps(context);
-        int style = AppPrefs.getWidgetStyle(context);
         int accent = MediaState.accentColor;
 
         int layoutRes;
@@ -76,10 +107,9 @@ public class TunedMusicWidgetProvider extends AppWidgetProvider {
 
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutRes);
 
-        // Common bindings across all 3 card styles.
-        views.setOnClickPendingIntent(R.id.tuned_info_container, createBroadcastPendingIntent(context, ACTION_OPEN_APP, 10));
-        views.setOnClickPendingIntent(R.id.tuned_btn_play_pause, createBroadcastPendingIntent(context, ACTION_PLAY_PAUSE, 12));
-        views.setOnClickPendingIntent(R.id.tuned_btn_next, createBroadcastPendingIntent(context, ACTION_NEXT, 13));
+        views.setOnClickPendingIntent(R.id.tuned_info_container, createBroadcastPendingIntent(context, providerClass, ACTION_OPEN_APP, 10 + style * 10));
+        views.setOnClickPendingIntent(R.id.tuned_btn_play_pause, createBroadcastPendingIntent(context, providerClass, ACTION_PLAY_PAUSE, 12 + style * 10));
+        views.setOnClickPendingIntent(R.id.tuned_btn_next, createBroadcastPendingIntent(context, providerClass, ACTION_NEXT, 13 + style * 10));
 
         views.setTextViewText(R.id.tuned_title, MediaState.title);
         views.setTextColor(R.id.tuned_title, style == AppPrefs.STYLE_VINYL_DISC ? accent : 0xFFFFFFFF);
@@ -94,7 +124,7 @@ public class TunedMusicWidgetProvider extends AppWidgetProvider {
             views.setImageViewBitmap(R.id.tuned_blurred_bg, MediaState.blurredPillBgBitmap);
             views.setImageViewBitmap(R.id.tuned_disc_art, MediaState.discBitmap);
         } else {
-            views.setOnClickPendingIntent(R.id.tuned_btn_prev, createBroadcastPendingIntent(context, ACTION_PREV, 11));
+            views.setOnClickPendingIntent(R.id.tuned_btn_prev, createBroadcastPendingIntent(context, providerClass, ACTION_PREV, 11 + style * 10));
             views.setImageViewBitmap(R.id.tuned_blurred_bg, MediaState.blurredBgBitmap);
 
             long livePos = MediaState.getLivePositionMs();
@@ -117,8 +147,13 @@ public class TunedMusicWidgetProvider extends AppWidgetProvider {
         manager.updateAppWidget(appWidgetId, views);
     }
 
-    private static PendingIntent createBroadcastPendingIntent(Context context, String action, int requestCode) {
-        Intent intent = new Intent(context, TunedMusicWidgetProvider.class);
+    private static PendingIntent createBroadcastPendingIntent(
+            Context context,
+            Class<?> providerClass,
+            String action,
+            int requestCode
+    ) {
+        Intent intent = new Intent(context, providerClass);
         intent.setAction(action);
         return PendingIntent.getBroadcast(
                 context,
