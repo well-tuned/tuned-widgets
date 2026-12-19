@@ -31,8 +31,12 @@ public final class MediaState {
     public static volatile Bitmap blurredPillBgBitmap = null;
 
     private static int cachedAccent = -1;
-    private static int cachedBlur = -1;
+    private static int cachedBlurRadius = -1;
     private static int cachedBackdrop = -1;
+    private static int cachedRefraction = -1;
+    private static int cachedDispersion = -1;
+    private static int cachedTint = -1;
+    private static int cachedMaterial = -1;
 
     private MediaState() {
     }
@@ -54,12 +58,16 @@ public final class MediaState {
 
     public static void ensureBitmaps(Context context) {
         int desiredMode = AppPrefs.getAccentMode(context);
-        int desiredBlur = AppPrefs.getBlurStrength(context);
-        int desiredBackdrop = AppPrefs.getBackdropMode(context);
+        int blurRadius = AppPrefs.getBlurRadius(context);
+        int backdrop = AppPrefs.getBackdropMode(context);
+        int refraction = AppPrefs.getGlassRefraction(context);
+        int dispersion = AppPrefs.getGlassDispersion(context);
+        int tint = AppPrefs.getGlassTint(context);
+        int material = AppPrefs.getGlassMaterial(context);
         int desiredAccent = desiredMode == AppPrefs.ACCENT_AUTO ? extractedAccentColor : desiredMode;
         accentColor = desiredAccent;
 
-        if (desiredBackdrop == AppPrefs.BACKDROP_LIQUID_GLASS
+        if (backdrop == AppPrefs.BACKDROP_LIQUID_GLASS
                 && (wallpaperBitmap == null || wallpaperBitmap.isRecycled())) {
             loadWallpaperFromProvider(context);
         }
@@ -69,12 +77,16 @@ public final class MediaState {
                 && squareArtBitmap != null && !squareArtBitmap.isRecycled()
                 && blurredPillBgBitmap != null && !blurredPillBgBitmap.isRecycled()
                 && cachedAccent == desiredAccent
-                && cachedBlur == desiredBlur
-                && cachedBackdrop == desiredBackdrop) {
+                && cachedBlurRadius == blurRadius
+                && cachedBackdrop == backdrop
+                && cachedRefraction == refraction
+                && cachedDispersion == dispersion
+                && cachedTint == tint
+                && cachedMaterial == material) {
             return;
         }
 
-        rebuildBitmaps(desiredAccent, desiredBlur, desiredBackdrop);
+        rebuildBitmaps(desiredAccent, blurRadius, backdrop, refraction, dispersion, tint, material);
     }
 
     public static void updateArtwork(Context context, Bitmap art) {
@@ -87,37 +99,61 @@ public final class MediaState {
         }
         rawArt = art;
         extractedAccentColor = ArtworkProcessor.extractAccentColor(art);
-        int desiredMode = AppPrefs.getAccentMode(context);
-        int desiredBlur = AppPrefs.getBlurStrength(context);
-        int desiredBackdrop = AppPrefs.getBackdropMode(context);
-        accentColor = desiredMode == AppPrefs.ACCENT_AUTO ? extractedAccentColor : desiredMode;
-        rebuildBitmaps(accentColor, desiredBlur, desiredBackdrop);
+        forceRebuild(context);
     }
 
     public static void forceRebuild(Context context) {
         int desiredMode = AppPrefs.getAccentMode(context);
-        int desiredBlur = AppPrefs.getBlurStrength(context);
-        int desiredBackdrop = AppPrefs.getBackdropMode(context);
-        if (desiredBackdrop == AppPrefs.BACKDROP_LIQUID_GLASS) {
+        int blurRadius = AppPrefs.getBlurRadius(context);
+        int backdrop = AppPrefs.getBackdropMode(context);
+        int refraction = AppPrefs.getGlassRefraction(context);
+        int dispersion = AppPrefs.getGlassDispersion(context);
+        int tint = AppPrefs.getGlassTint(context);
+        int material = AppPrefs.getGlassMaterial(context);
+        if (backdrop == AppPrefs.BACKDROP_LIQUID_GLASS) {
             loadWallpaperFromProvider(context);
         }
         accentColor = desiredMode == AppPrefs.ACCENT_AUTO ? extractedAccentColor : desiredMode;
-        rebuildBitmaps(accentColor, desiredBlur, desiredBackdrop);
+        rebuildBitmaps(accentColor, blurRadius, backdrop, refraction, dispersion, tint, material);
     }
 
-    private static void rebuildBitmaps(int accent, int blurStrength, int backdropMode) {
+    private static void rebuildBitmaps(
+            int accent,
+            int blurRadius,
+            int backdropMode,
+            int refraction,
+            int dispersion,
+            int tint,
+            int material
+    ) {
         discBitmap = ArtworkProcessor.createCircularDiscBitmap(rawArt, accent);
         squareArtBitmap = ArtworkProcessor.createRoundedSquareArtBitmap(rawArt, 220, 32f, accent);
-        if (backdropMode == AppPrefs.BACKDROP_LIQUID_GLASS && wallpaperBitmap != null && !wallpaperBitmap.isRecycled()) {
-            blurredBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(wallpaperBitmap, 640, 220, 44f, accent, blurStrength);
-            blurredPillBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(wallpaperBitmap, 640, 150, 75f, accent, blurStrength);
+
+        Bitmap sourceForGlass = (backdropMode == AppPrefs.BACKDROP_LIQUID_GLASS
+                && wallpaperBitmap != null && !wallpaperBitmap.isRecycled())
+                ? wallpaperBitmap
+                : rawArt;
+
+        if (sourceForGlass != null && !sourceForGlass.isRecycled()) {
+            blurredBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
+                    sourceForGlass, 640, 220, 44f, accent, blurRadius, refraction, dispersion, tint, material
+            );
+            blurredPillBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
+                    sourceForGlass, 640, 150, 75f, accent, blurRadius, refraction, dispersion, tint, material
+            );
         } else {
-            blurredBgBitmap = ArtworkProcessor.createBlurredCardBitmap(rawArt, 640, 220, 44f, accent, blurStrength);
-            blurredPillBgBitmap = ArtworkProcessor.createBlurredCardBitmap(rawArt, 640, 150, 75f, accent, blurStrength);
+            int strength = blurRadius > 14 ? 3 : (blurRadius > 6 ? 2 : 1);
+            blurredBgBitmap = ArtworkProcessor.createBlurredCardBitmap(null, 640, 220, 44f, accent, strength);
+            blurredPillBgBitmap = ArtworkProcessor.createBlurredCardBitmap(null, 640, 150, 75f, accent, strength);
         }
+
         cachedAccent = accent;
-        cachedBlur = blurStrength;
+        cachedBlurRadius = blurRadius;
         cachedBackdrop = backdropMode;
+        cachedRefraction = refraction;
+        cachedDispersion = dispersion;
+        cachedTint = tint;
+        cachedMaterial = material;
     }
 
     public static long getLivePositionMs() {

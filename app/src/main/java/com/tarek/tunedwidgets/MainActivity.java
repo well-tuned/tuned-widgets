@@ -11,6 +11,8 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -170,20 +172,99 @@ public class MainActivity extends Activity {
     }
 
     private void showBlurPicker() {
-        String[] labels = new String[]{"Soft Blur", "Deep Blur", "Heavy Blur"};
-        int checkedItem = Math.max(0, Math.min(2, AppPrefs.getBlurStrength(this) - 1));
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        container.setPadding(pad, pad / 2, pad, pad / 2);
+
+        TextView materialLabel = makeLabel("Material: " + (AppPrefs.getGlassMaterial(this) == AppPrefs.MATERIAL_CLEAR ? "Clear" : "Regular"));
+        Button materialBtn = new Button(this);
+        materialBtn.setAllCaps(false);
+        materialBtn.setText(AppPrefs.getGlassMaterial(this) == AppPrefs.MATERIAL_CLEAR
+                ? "Switch to Regular (Frosted)"
+                : "Switch to Clear (Transparent)");
+        materialBtn.setOnClickListener(v -> {
+            int next = AppPrefs.getGlassMaterial(this) == AppPrefs.MATERIAL_CLEAR
+                    ? AppPrefs.MATERIAL_REGULAR
+                    : AppPrefs.MATERIAL_CLEAR;
+            AppPrefs.setGlassMaterial(this, next);
+            materialLabel.setText("Material: " + (next == AppPrefs.MATERIAL_CLEAR ? "Clear" : "Regular"));
+            materialBtn.setText(next == AppPrefs.MATERIAL_CLEAR
+                    ? "Switch to Regular (Frosted)"
+                    : "Switch to Clear (Transparent)");
+            applyGlassChange();
+        });
+        container.addView(materialLabel);
+        container.addView(materialBtn);
+
+        addSlider(container, "Blur Radius", 25, AppPrefs.getBlurRadius(this), " px", val -> {
+            AppPrefs.setBlurRadius(this, val);
+            applyGlassChange();
+        });
+        addSlider(container, "SDF Refraction", 100, AppPrefs.getGlassRefraction(this), "%", val -> {
+            AppPrefs.setGlassRefraction(this, val);
+            applyGlassChange();
+        });
+        addSlider(container, "Chromatic Dispersion", 100, AppPrefs.getGlassDispersion(this), "%", val -> {
+            AppPrefs.setGlassDispersion(this, val);
+            applyGlassChange();
+        });
+        addSlider(container, "Glass Tint", 100, AppPrefs.getGlassTint(this), "%", val -> {
+            AppPrefs.setGlassTint(this, val);
+            applyGlassChange();
+        });
 
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Card Blur Strength")
-                .setSingleChoiceItems(labels, checkedItem, (dialog, which) -> {
-                    AppPrefs.setBlurStrength(this, which + 1);
-                    MediaState.forceRebuild(this);
-                    TunedMusicWidgetProvider.refreshAllWidgets(this);
-                    updateUI();
-                    dialog.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
+                .setTitle("Liquid Glass & Blur Settings")
+                .setView(container)
+                .setPositiveButton("Done", null)
                 .show();
+    }
+
+    private interface IntConsumer {
+        void accept(int value);
+    }
+
+    private TextView makeLabel(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(0xFFFFFFFF);
+        tv.setTextSize(13f);
+        int top = (int) (10 * getResources().getDisplayMetrics().density);
+        tv.setPadding(0, top, 0, 4);
+        return tv;
+    }
+
+    private void addSlider(LinearLayout parent, String title, int max, int initial, String unit, IntConsumer onChange) {
+        TextView label = makeLabel(title + ": " + initial + unit);
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(max);
+        bar.setProgress(initial);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                label.setText(title + ": " + progress + unit);
+                if (fromUser) {
+                    onChange.accept(progress);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        parent.addView(label);
+        parent.addView(bar);
+    }
+
+    private void applyGlassChange() {
+        MediaState.forceRebuild(this);
+        TunedMusicWidgetProvider.refreshAllWidgets(this);
+        updateUI();
     }
 
     @Override
@@ -212,8 +293,7 @@ public class MainActivity extends Activity {
 
         selectAppBtn.setText("Linked App: " + targetLabel);
         selectColorBtn.setText("Color: " + AppPrefs.getAccentLabel(AppPrefs.getAccentMode(this)));
-        int blur = AppPrefs.getBlurStrength(this);
-        selectBlurBtn.setText("Blur: " + (blur >= 3 ? "Heavy" : (blur == 2 ? "Deep" : "Soft")));
+        selectBlurBtn.setText("Glass / Blur: " + AppPrefs.getBlurRadius(this) + "px");
         int backdrop = AppPrefs.getBackdropMode(this);
         selectBackdropBtn.setText(backdrop == AppPrefs.BACKDROP_LIQUID_GLASS
                 ? "Backdrop: Liquid Glass (Tuned Wallpaper)"

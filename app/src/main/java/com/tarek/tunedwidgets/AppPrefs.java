@@ -15,10 +15,17 @@ public final class AppPrefs {
     public static final String KEY_WIDGET_STYLE = "widget_style";
     public static final String KEY_ACCENT_MODE = "accent_mode";
     public static final String KEY_BLUR_STRENGTH = "blur_strength";
+    public static final String KEY_BLUR_RADIUS = "blur_radius";
+    public static final String KEY_GLASS_REFRACTION = "glass_refraction";
+    public static final String KEY_GLASS_DISPERSION = "glass_dispersion";
+    public static final String KEY_GLASS_TINT = "glass_tint";
+    public static final String KEY_GLASS_MATERIAL = "glass_material"; // 0=Regular, 1=Clear
     public static final String KEY_BACKDROP_MODE = "backdrop_mode";
 
     public static final int BACKDROP_ALBUM = 0;
     public static final int BACKDROP_LIQUID_GLASS = 1;
+    public static final int MATERIAL_REGULAR = 0;
+    public static final int MATERIAL_CLEAR = 1;
 
     public static final String TARGET_AUTO = "";
 
@@ -122,6 +129,46 @@ public final class AppPrefs {
 
     public static void setBackdropMode(Context context, int mode) {
         prefs(context).edit().putInt(KEY_BACKDROP_MODE, mode).apply();
+    }
+
+    public static int getBlurRadius(Context context) {
+        return prefs(context).getInt(KEY_BLUR_RADIUS, 12); // 0..25
+    }
+
+    public static void setBlurRadius(Context context, int radius) {
+        prefs(context).edit().putInt(KEY_BLUR_RADIUS, Math.max(0, Math.min(25, radius))).apply();
+    }
+
+    public static int getGlassRefraction(Context context) {
+        return prefs(context).getInt(KEY_GLASS_REFRACTION, 65); // 0..100
+    }
+
+    public static void setGlassRefraction(Context context, int value) {
+        prefs(context).edit().putInt(KEY_GLASS_REFRACTION, Math.max(0, Math.min(100, value))).apply();
+    }
+
+    public static int getGlassDispersion(Context context) {
+        return prefs(context).getInt(KEY_GLASS_DISPERSION, 55); // 0..100
+    }
+
+    public static void setGlassDispersion(Context context, int value) {
+        prefs(context).edit().putInt(KEY_GLASS_DISPERSION, Math.max(0, Math.min(100, value))).apply();
+    }
+
+    public static int getGlassTint(Context context) {
+        return prefs(context).getInt(KEY_GLASS_TINT, 30); // 0..100
+    }
+
+    public static void setGlassTint(Context context, int value) {
+        prefs(context).edit().putInt(KEY_GLASS_TINT, Math.max(0, Math.min(100, value))).apply();
+    }
+
+    public static int getGlassMaterial(Context context) {
+        return prefs(context).getInt(KEY_GLASS_MATERIAL, MATERIAL_CLEAR);
+    }
+
+    public static void setGlassMaterial(Context context, int material) {
+        prefs(context).edit().putInt(KEY_GLASS_MATERIAL, material).apply();
     }
 
     public static String getStyleLabel(int style) {

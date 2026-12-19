@@ -180,76 +180,205 @@ public final class ArtworkProcessor {
     }
 
     /**
-     * Produces a real Liquid Glass frosted background from the wallpaper provided by tuned-wallpaper.
+     * Produces a real iOS 26 / QWEA0 Liquid-Glass-Android style rounded-rect glass card:
+     * - Adjustable multi-pass backdrop blur + saturation boost
+     * - Real rounded-rect SDF refraction (edge compression ring)
+     * - Physical per-channel chromatic dispersion (RGB spectral fringes along the rim)
+     * - Fresnel directional specular rim light (top-left primary + bottom-right bounce)
+     * - Regular vs Clear material luminance-adaptive tint
      */
-    public static Bitmap createLiquidGlassCardBitmap(Bitmap wallpaper, int outW, int outH, float cornerRadius, int accentColor, int blurStrength) {
+    public static Bitmap createLiquidGlassCardBitmap(
+            Bitmap wallpaper,
+            int outW,
+            int outH,
+            float cornerRadius,
+            int accentColor,
+            int blurRadius,
+            int refractionPercent,
+            int dispersionPercent,
+            int tintPercent,
+            int materialMode
+    ) {
         if (wallpaper == null || wallpaper.isRecycled()) {
-            return createBlurredCardBitmap(null, outW, outH, cornerRadius, accentColor, blurStrength);
+            return createBlurredCardBitmap(null, outW, outH, cornerRadius, accentColor, blurRadius > 14 ? 3 : (blurRadius > 6 ? 2 : 1));
         }
 
-        Bitmap output = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(output);
-        RectF rect = new RectF(0f, 0f, outW, outH);
-
-        // Take a wide horizontal band from the wallpaper so it matches a home-screen widget naturally.
+        // Crop a matching horizontal band from the active wallpaper.
         int srcW = wallpaper.getWidth();
         int srcH = wallpaper.getHeight();
-        int cropH = Math.max(1, Math.min(srcH, Math.round(srcW * ((float) outH / (float) outW) * 1.4f)));
+        int cropH = Math.max(1, Math.min(srcH, Math.round(srcW * ((float) outH / (float) outW) * 1.25f)));
         int cropY = Math.max(0, (srcH - cropH) / 2);
         Bitmap band = Bitmap.createBitmap(wallpaper, 0, cropY, srcW, cropH);
 
-        int smallW = blurStrength >= 3 ? 24 : (blurStrength == 2 ? 36 : 52);
-        int smallH = Math.max(10, Math.round(smallW * ((float) outH / (float) outW)));
-        int radius = blurStrength >= 3 ? 11 : (blurStrength == 2 ? 8 : 5);
+        // Render optical pass at crisp half-res (320x110) then upscale smoothly for speed & zero lag.
+        int optW = Math.max(160, outW / 2);
+        int optH = Math.max(60, outH / 2);
+        float optCorner = cornerRadius / 2f;
 
-        Bitmap small = Bitmap.createScaledBitmap(band, smallW, smallH, true);
+        Bitmap baseScaled = Bitmap.createScaledBitmap(band, optW, optH, true);
         if (band != wallpaper) {
             band.recycle();
         }
-        Bitmap blurred = fastBoxBlur(small, radius, 3);
-        small.recycle();
 
-        Bitmap scaledBlur = Bitmap.createScaledBitmap(blurred, outW, outH, true);
-        blurred.recycle();
+        Bitmap blurredSrc;
+        if (blurRadius <= 0) {
+            blurredSrc = baseScaled;
+        } else {
+            // Scale down proportionally to blur radius for smooth, wide Gaussian-like blur.
+            float downFactor = 1f + (blurRadius / 6f);
+            int smallW = Math.max(16, Math.round(optW / downFactor));
+            int smallH = Math.max(8, Math.round(optH / downFactor));
+            int boxR = Math.max(1, Math.min(10, Math.round(blurRadius / 2.6f)));
+            Bitmap small = Bitmap.createScaledBitmap(baseScaled, smallW, smallH, true);
+            baseScaled.recycle();
+            Bitmap blurSmall = fastBoxBlur(small, boxR, 3);
+            small.recycle();
+            blurredSrc = Bitmap.createScaledBitmap(blurSmall, optW, optH, true);
+            blurSmall.recycle();
+        }
 
-        ColorMatrix cm = new ColorMatrix();
-        cm.setSaturation(1.3f);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColorFilter(new ColorMatrixColorFilter(cm));
-        paint.setShader(new BitmapShader(scaledBlur, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint);
-        scaledBlur.recycle();
+        int[] srcPixels = new int[optW * optH];
+        blurredSrc.getPixels(srcPixels, 0, optW, 0, 0, optW, optH);
+        blurredSrc.recycle();
 
-        // Frosted liquid glass tint (translucent white sheen + subtle dark depth).
-        Paint frostPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        frostPaint.setShader(new LinearGradient(
-                0f, 0f, outW, outH,
-                0x36FFFFFF, 0x380A0A14,
-                Shader.TileMode.CLAMP
-        ));
-        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, frostPaint);
+        // Measure average backdrop luminance for adaptive tint.
+        double lumSum = 0;
+        int step = Math.max(1, srcPixels.length / 400);
+        int samples = 0;
+        for (int i = 0; i < srcPixels.length; i += step) {
+            int p = srcPixels[i];
+            lumSum += 0.2126 * ((p >> 16) & 0xFF) + 0.7152 * ((p >> 8) & 0xFF) + 0.0722 * (p & 0xFF);
+            samples++;
+        }
+        float avgLum = (float) (lumSum / Math.max(1, samples)) / 255f;
 
-        // Specular top-to-bottom glass reflection.
-        Paint glossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        glossPaint.setShader(new LinearGradient(
-                0f, 0f, 0f, outH * 0.55f,
-                0x38FFFFFF, 0x00FFFFFF,
-                Shader.TileMode.CLAMP
-        ));
-        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, glossPaint);
+        float refractionStrength = (refractionPercent / 100f) * 18f;
+        float dispersionStrength = (dispersionPercent / 100f) * 4.5f;
+        float tintAlpha = (tintPercent / 100f) * (materialMode == AppPrefs.MATERIAL_REGULAR ? 0.55f : 0.28f);
+        float saturation = materialMode == AppPrefs.MATERIAL_REGULAR ? 1.25f : 1.45f;
 
-        // Delicate specular glass rim.
-        Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        rimPaint.setStyle(Paint.Style.STROKE);
-        rimPaint.setStrokeWidth(2.5f);
-        rimPaint.setShader(new LinearGradient(
-                0f, 0f, outW, outH,
-                0x88FFFFFF, 0x22FFFFFF,
-                Shader.TileMode.CLAMP
-        ));
-        canvas.drawRoundRect(new RectF(1.25f, 1.25f, outW - 1.25f, outH - 1.25f), cornerRadius, cornerRadius, rimPaint);
+        // Tint base color adapts to wallpaper brightness (dark on bright, subtle frosted white/dark on dark).
+        int tintR, tintG, tintB;
+        if (materialMode == AppPrefs.MATERIAL_REGULAR) {
+            if (avgLum > 0.55f) {
+                tintR = 240; tintG = 244; tintB = 250;
+            } else {
+                tintR = 20; tintG = 22; tintB = 34;
+            }
+        } else {
+            // Clear material keeps media super transparent with slight dimming for text readability.
+            tintR = 16; tintG = 18; tintB = 28;
+        }
 
-        return output;
+        int[] dstPixels = new int[optW * optH];
+        float halfW = optW * 0.5f;
+        float halfH = optH * 0.5f;
+        float bevelWidth = Math.max(8f, Math.min(optW, optH) * 0.26f);
+
+        // Directional light vector (top-left).
+        float lx = -0.60f;
+        float ly = -0.80f;
+
+        for (int y = 0; y < optH; y++) {
+            float py = y - halfH + 0.5f;
+            for (int x = 0; x < optW; x++) {
+                float px = x - halfW + 0.5f;
+
+                // Rounded-rect Signed Distance Field (SDF).
+                float qx = Math.abs(px) - (halfW - optCorner);
+                float qy = Math.abs(py) - (halfH - optCorner);
+                float mx = Math.max(qx, 0f);
+                float my = Math.max(qy, 0f);
+                float outside = (float) Math.sqrt(mx * mx + my * my);
+                float inside = Math.min(Math.max(qx, qy), 0f);
+                float sdf = outside + inside - optCorner;
+
+                // Smooth anti-aliased edge mask.
+                if (sdf > 1.0f) {
+                    dstPixels[y * optW + x] = 0x00000000;
+                    continue;
+                }
+                float alphaMask = sdf <= -1.0f ? 1f : clamp01(0.5f - sdf * 0.5f);
+
+                // Compute surface normal from SDF gradient.
+                float nx, ny;
+                if (outside > 0.001f) {
+                    nx = (mx / outside) * (px < 0 ? -1f : 1f);
+                    ny = (my / outside) * (py < 0 ? -1f : 1f);
+                } else if (qx > qy) {
+                    nx = px < 0 ? -1f : 1f;
+                    ny = 0f;
+                } else {
+                    nx = 0f;
+                    ny = py < 0 ? -1f : 1f;
+                }
+
+                // Edge refraction factor (strongest in the bevel ring right inside the rim).
+                float distInside = Math.max(0f, -sdf);
+                float edgeT = clamp01(1f - distInside / bevelWidth);
+                // Smooth curved glass lens profile.
+                float lensFactor = edgeT * edgeT * (3f - 2f * edgeT);
+                float dispPx = lensFactor * refractionStrength;
+                float dispShift = lensFactor * dispersionStrength;
+
+                // Per-channel chromatic dispersion along the surface normal.
+                float r = sampleChannel(srcPixels, optW, optH, x - nx * (dispPx + dispShift), y - ny * (dispPx + dispShift), 16);
+                float g = sampleChannel(srcPixels, optW, optH, x - nx * dispPx, y - ny * dispPx, 8);
+                float b = sampleChannel(srcPixels, optW, optH, x - nx * (dispPx - dispShift), y - ny * (dispPx - dispShift), 0);
+
+                // Saturation boost so refracted colors glow vibrantly.
+                float gray = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+                r = clamp255(gray + (r - gray) * saturation);
+                g = clamp255(gray + (g - gray) * saturation);
+                b = clamp255(gray + (b - gray) * saturation);
+
+                // Adaptive glass tint wash.
+                r = r * (1f - tintAlpha) + tintR * tintAlpha;
+                g = g * (1f - tintAlpha) + tintG * tintAlpha;
+                b = b * (1f - tintAlpha) + tintB * tintAlpha;
+
+                // Normal-driven Fresnel specular rim highlight (primary top-left + bounce bottom-right).
+                float ndotl = nx * lx + ny * ly;
+                float rimBand = (float) Math.exp(-Math.pow(distInside / 2.2f, 2.0));
+                float specPrimary = (float) Math.pow(Math.max(0f, ndotl), 3.0) * rimBand * 0.85f;
+                float specBounce = (float) Math.pow(Math.max(0f, -ndotl), 4.0) * rimBand * 0.35f;
+                float rimGlow = rimBand * 0.16f;
+                float specTotal = specPrimary + specBounce + rimGlow;
+
+                // Subtle top-surface glass sheen.
+                float topSheen = clamp01(1f - (y / (optH * 0.55f))) * 0.09f;
+                float addLight = (specTotal + topSheen) * 255f;
+
+                int ir = (int) clamp255(r + addLight);
+                int ig = (int) clamp255(g + addLight);
+                int ib = (int) clamp255(b + addLight);
+                int ia = (int) (alphaMask * 255f);
+
+                dstPixels[y * optW + x] = (ia << 24) | (ir << 16) | (ig << 8) | ib;
+            }
+        }
+
+        Bitmap optOut = Bitmap.createBitmap(optW, optH, Bitmap.Config.ARGB_8888);
+        optOut.setPixels(dstPixels, 0, optW, 0, 0, optW, optH);
+        Bitmap finalOut = Bitmap.createScaledBitmap(optOut, outW, outH, true);
+        if (finalOut != optOut) {
+            optOut.recycle();
+        }
+        return finalOut;
+    }
+
+    private static float sampleChannel(int[] pixels, int w, int h, float fx, float fy, int shift) {
+        int x = Math.max(0, Math.min(w - 1, Math.round(fx)));
+        int y = Math.max(0, Math.min(h - 1, Math.round(fy)));
+        return (pixels[y * w + x] >> shift) & 0xFF;
+    }
+
+    private static float clamp01(float v) {
+        return v < 0f ? 0f : (v > 1f ? 1f : v);
+    }
+
+    private static float clamp255(float v) {
+        return v < 0f ? 0f : (v > 255f ? 255f : v);
     }
 
     public static Bitmap createProgressBarBitmap(float fraction, int accentColor) {
