@@ -10,9 +10,9 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Toast;
 
 /**
- * Automatically detects the exact screen pixel Rect of Tuned Widgets cards on the home screen
- * using AccessibilityService (no root, no screen recording needed).
- * Once calibrated, each widget crops and refracts the exact wallpaper patch behind it.
+ * Automatically detects the exact screen pixel Rect of Tuned Widgets cards on the home screen.
+ * Supports BOTH standard launchers (contentDescription = "Blurred Album Art") AND
+ * Xiaomi HyperOS Launcher (com.miui.home:id/widget_container with contentDescription = "Tuned Widgets").
  */
 public class WidgetBoundsAccessibilityService extends AccessibilityService {
 
@@ -40,14 +40,13 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         if (event == null) {
             return;
         }
-        // Avoid inspecting our own app UI.
         CharSequence pkg = event.getPackageName();
         if (pkg != null && getPackageName().contentEquals(pkg)) {
             return;
         }
 
         long now = System.currentTimeMillis();
-        if (!calibrationPending && now - lastCheckMs < 1500L) {
+        if (!calibrationPending && now - lastCheckMs < 1200L) {
             return;
         }
         lastCheckMs = now;
@@ -60,22 +59,22 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int screenW = dm.widthPixels;
         int screenH = dm.heightPixels;
-        int[] bestCount = new int[]{0};
+        int[] foundCount = new int[]{0};
 
         try {
-            scanForWidgets(root, screenW, screenH, bestCount);
+            scanForWidgets(root, screenW, screenH, foundCount);
         } finally {
             root.recycle();
         }
 
-        if (bestCount[0] > 0) {
+        if (foundCount[0] > 0) {
             boolean wasCalibrating = calibrationPending;
             calibrationPending = false;
             MediaState.forceRebuild(this);
             TunedMusicWidgetProvider.refreshAllWidgets(this);
             MainActivity.notifyStateChanged();
             if (wasCalibrating) {
-                Toast.makeText(this, "Auto-aligned " + bestCount[0] + " widget(s)!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Auto-aligned " + foundCount[0] + " widget(s)!", Toast.LENGTH_SHORT).show();
             }
         }
     }
@@ -86,26 +85,24 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         }
 
         CharSequence desc = node.getContentDescription();
-        if (desc != null && "Blurred Album Art".contentEquals(desc)) {
+        String viewId = node.getViewIdResourceName();
+        boolean isHyperOsContainer = "com.miui.home:id/widget_container".equals(viewId)
+                && desc != null
+                && (desc.toString().contains("Tuned Widgets") || desc.toString().contains("Music —"));
+        boolean isInnerArtNode = desc != null && "Blurred Album Art".contentEquals(desc);
+
+        if (isHyperOsContainer || isInnerArtNode) {
             Rect r = new Rect();
             node.getBoundsInScreen(r);
-            // Sanity check: must be a real widget-sized rectangle on screen.
             if (r.width() >= screenW * 0.35f && r.height() >= 80 && r.left >= 0 && r.top >= 0
-                    && r.right <= screenW + 10 && r.bottom <= screenH + 10) {
-                int style = classifyStyleByHeight(r, screenW);
-                int[] prev = AppPrefs.getStyleBounds(this, style);
-                if (prev == null
-                        || Math.abs(prev[0] - r.left) > 4
-                        || Math.abs(prev[1] - r.top) > 4
-                        || Math.abs(prev[2] - r.right) > 4
-                        || Math.abs(prev[3] - r.bottom) > 4) {
-                    AppPrefs.saveStyleBounds(this, style, r.left, r.top, r.right, r.bottom);
-                    // Also save percentage fallback for the picker/preview.
-                    int maxY = Math.max(1, screenH - r.height());
-                    int maxX = Math.max(1, screenW - r.width());
-                    AppPrefs.setWallpaperOffsetX(this, Math.round((r.left / (float) maxX) * 100f));
-                    AppPrefs.setWallpaperOffsetY(this, Math.round((r.top / (float) maxY) * 100f));
-                    foundCount[0]++;
+                    && r.right <= screenW + 16 && r.bottom <= screenH + 16) {
+                float aspect = (float) r.height() / (float) Math.max(1, r.width());
+                if (aspect < 0.30f) {
+                    saveIfChanged(AppPrefs.STYLE_MINIMAL_PILL, r, screenW, screenH, foundCount);
+                } else {
+                    // Save exact bounds for 4x2 cards (Vinyl Disc & Wide Glass Bar).
+                    saveIfChanged(AppPrefs.STYLE_VINYL_DISC, r, screenW, screenH, foundCount);
+                    saveIfChanged(AppPrefs.STYLE_WIDE_GLASS, r, screenW, screenH, foundCount);
                 }
             }
         }
@@ -120,16 +117,20 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         }
     }
 
-    private int classifyStyleByHeight(Rect r, int screenW) {
-        float aspect = (float) r.height() / (float) Math.max(1, r.width());
-        if (aspect < 0.25f) {
-            return AppPrefs.STYLE_MINIMAL_PILL;
+    private void saveIfChanged(int style, Rect r, int screenW, int screenH, int[] foundCount) {
+        int[] prev = AppPrefs.getStyleBounds(this, style);
+        if (prev == null
+                || Math.abs(prev[0] - r.left) > 4
+                || Math.abs(prev[1] - r.top) > 4
+                || Math.abs(prev[2] - r.right) > 4
+                || Math.abs(prev[3] - r.bottom) > 4) {
+            AppPrefs.saveStyleBounds(this, style, r.left, r.top, r.right, r.bottom);
+            int maxY = Math.max(1, screenH - r.height());
+            int maxX = Math.max(1, screenW - r.width());
+            AppPrefs.setWallpaperOffsetX(this, Math.round((r.left / (float) maxX) * 100f));
+            AppPrefs.setWallpaperOffsetY(this, Math.round((r.top / (float) maxY) * 100f));
+            foundCount[0]++;
         }
-        // Distinguish Vinyl Disc vs Wide Glass Bar using left edge padding/size heuristic.
-        if (r.width() < screenW * 0.80f) {
-            return AppPrefs.STYLE_VINYL_DISC;
-        }
-        return AppPrefs.STYLE_WIDE_GLASS;
     }
 
     @Override
