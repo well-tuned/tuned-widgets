@@ -1,6 +1,7 @@
 package com.tarek.tunedwidgets;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -13,13 +14,16 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.util.List;
 
 public class MainActivity extends Activity {
 
     private static WeakReference<MainActivity> currentActivity = new WeakReference<>(null);
 
     private TextView statusText;
+    private Button selectAppBtn;
     private Button grantPermissionBtn;
+    private Button openAppBtn;
     private ImageView previewBg;
     private ImageView previewDisc;
     private ImageView previewProgress;
@@ -43,9 +47,10 @@ public class MainActivity extends Activity {
         currentActivity = new WeakReference<>(this);
 
         statusText = findViewById(R.id.status_text);
+        selectAppBtn = findViewById(R.id.btn_select_app);
         grantPermissionBtn = findViewById(R.id.btn_grant_permission);
         Button pinWidgetBtn = findViewById(R.id.btn_pin_widget);
-        Button openYtmBtn = findViewById(R.id.btn_open_ytm);
+        openAppBtn = findViewById(R.id.btn_open_ytm);
 
         previewBg = findViewById(R.id.tuned_blurred_bg);
         previewDisc = findViewById(R.id.tuned_disc_art);
@@ -68,6 +73,8 @@ public class MainActivity extends Activity {
         });
         findViewById(R.id.tuned_info_container).setOnClickListener(v -> MediaNotificationListener.openTargetApp(this));
 
+        selectAppBtn.setOnClickListener(v -> showTargetAppPicker());
+
         grantPermissionBtn.setOnClickListener(v -> {
             Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
             startActivity(intent);
@@ -83,7 +90,34 @@ public class MainActivity extends Activity {
             }
         });
 
-        openYtmBtn.setOnClickListener(v -> MediaNotificationListener.openTargetApp(this));
+        openAppBtn.setOnClickListener(v -> MediaNotificationListener.openTargetApp(this));
+    }
+
+    private void showTargetAppPicker() {
+        List<AppPrefs.AppOption> options = AppPrefs.getAvailableMusicApps(this);
+        String current = AppPrefs.getTargetPackage(this);
+        String[] labels = new String[options.size()];
+        int checkedItem = 0;
+
+        for (int i = 0; i < options.size(); i++) {
+            labels[i] = options.get(i).label;
+            if (options.get(i).packageName.equals(current)) {
+                checkedItem = i;
+            }
+        }
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Choose Linked Music App")
+                .setSingleChoiceItems(labels, checkedItem, (dialog, which) -> {
+                    AppPrefs.AppOption selected = options.get(which);
+                    AppPrefs.setTargetPackage(this, selected.packageName);
+                    MediaNotificationListener.requestRefresh(this);
+                    TunedMusicWidgetProvider.refreshAllWidgets(this);
+                    updateUI();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     @Override
@@ -105,14 +139,21 @@ public class MainActivity extends Activity {
 
     private void updateUI() {
         MediaState.ensureDefaultBitmaps();
+        String targetPkg = AppPrefs.getTargetPackage(this);
+        String targetLabel = AppPrefs.getAppDisplayLabel(this, targetPkg);
+        selectAppBtn.setText("Linked App: " + targetLabel);
+        openAppBtn.setText(targetPkg.isEmpty() ? "Open YouTube Music" : "Open " + targetLabel);
+
         boolean granted = MediaNotificationListener.isPermissionGranted(this);
         if (granted) {
-            String source = MediaState.activePackage != null ? "Connected to active player" : "Ready — play music in YouTube Music";
+            String source = MediaState.activePackage != null
+                    ? "Connected: " + AppPrefs.getAppDisplayLabel(this, MediaState.activePackage)
+                    : "Ready — play music in " + (targetPkg.isEmpty() ? "your player" : targetLabel);
             statusText.setText(source);
             statusText.setTextColor(0xFF4ADE80);
             grantPermissionBtn.setText("Notification Access Granted");
         } else {
-            statusText.setText("Grant Notification Access so the widget can read YouTube Music");
+            statusText.setText("Grant Notification Access so the widget can read " + (targetPkg.isEmpty() ? "your music app" : targetLabel));
             statusText.setTextColor(0xFFFFB4C8);
             grantPermissionBtn.setText("Grant Notification Access");
         }

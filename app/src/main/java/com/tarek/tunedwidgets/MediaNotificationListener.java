@@ -21,9 +21,9 @@ import java.util.List;
 public class MediaNotificationListener extends NotificationListenerService {
 
     private static final String[] PREFERRED_PACKAGES = new String[]{
-            "com.google.android.apps.youtube.music",
-            "app.revanced.android.apps.youtube.music",
             "app.morphe.android.apps.youtube.music",
+            "app.revanced.android.apps.youtube.music",
+            "com.google.android.apps.youtube.music",
             "vanced.android.apps.youtube.music"
     };
 
@@ -128,7 +128,17 @@ public class MediaNotificationListener extends NotificationListenerService {
     }
 
     public static void openTargetApp(Context context) {
-        // 1. Open active player if known.
+        // 1. Always respect explicit user choice first.
+        String chosen = AppPrefs.getTargetPackage(context);
+        if (!chosen.isEmpty()) {
+            Intent chosenIntent = context.getPackageManager().getLaunchIntentForPackage(chosen);
+            if (chosenIntent != null) {
+                chosenIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(chosenIntent);
+                return;
+            }
+        }
+        // 2. Otherwise open active player if known.
         String pkg = MediaState.activePackage;
         if (pkg != null) {
             Intent activeIntent = context.getPackageManager().getLaunchIntentForPackage(pkg);
@@ -138,7 +148,7 @@ public class MediaNotificationListener extends NotificationListenerService {
                 return;
             }
         }
-        // 2. Otherwise try known YouTube Music packages.
+        // 3. Otherwise try known YouTube Music packages (Morphe first).
         for (String candidate : PREFERRED_PACKAGES) {
             Intent intent = context.getPackageManager().getLaunchIntentForPackage(candidate);
             if (intent != null) {
@@ -147,7 +157,7 @@ public class MediaNotificationListener extends NotificationListenerService {
                 return;
             }
         }
-        // 3. Fallback to opening Tuned Widgets itself.
+        // 4. Fallback to opening Tuned Widgets itself.
         Intent self = new Intent(context, MainActivity.class);
         self.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(self);
@@ -208,12 +218,33 @@ public class MediaNotificationListener extends NotificationListenerService {
         }
 
         MediaController chosen = null;
+        String targetPkg = AppPrefs.getTargetPackage(this);
 
-        // First priority: a currently playing YouTube Music variant.
-        for (MediaController c : controllers) {
-            if (isYouTubeMusicPackage(c.getPackageName()) && isControllerPlaying(c)) {
-                chosen = c;
-                break;
+        // If the user explicitly picked a target app, strictly prefer it.
+        if (!targetPkg.isEmpty()) {
+            for (MediaController c : controllers) {
+                if (targetPkg.equals(c.getPackageName())) {
+                    chosen = c;
+                    break;
+                }
+            }
+            if (chosen == null) {
+                // Selected app currently has no active media session; keep widget idle/bound to it.
+                detachController();
+                MediaState.activePackage = targetPkg;
+                TunedMusicWidgetProvider.refreshAllWidgets(this);
+                MainActivity.notifyStateChanged();
+                return;
+            }
+        }
+
+        // Auto mode: prefer playing YouTube Music variant (Morphe -> ReVanced -> Official).
+        if (chosen == null) {
+            for (MediaController c : controllers) {
+                if (isYouTubeMusicPackage(c.getPackageName()) && isControllerPlaying(c)) {
+                    chosen = c;
+                    break;
+                }
             }
         }
         // Second priority: any YouTube Music variant.
