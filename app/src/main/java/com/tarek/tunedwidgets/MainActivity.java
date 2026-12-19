@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -22,16 +23,17 @@ public class MainActivity extends Activity {
 
     private TextView statusText;
     private Button selectAppBtn;
+    private Button selectColorBtn;
+    private Button selectBlurBtn;
     private Button grantPermissionBtn;
     private Button openAppBtn;
-    private ImageView previewBg;
-    private ImageView previewDisc;
-    private ImageView previewProgress;
-    private TextView previewTitle;
-    private TextView previewArtist;
-    private TextView previewElapsed;
-    private TextView previewDuration;
-    private ImageButton previewPlayPause;
+
+    private View previewVinyl;
+    private View previewWide;
+    private View previewPill;
+    private TextView badgeVinyl;
+    private TextView badgeWide;
+    private TextView badgePill;
 
     public static void notifyStateChanged() {
         MainActivity activity = currentActivity.get();
@@ -48,37 +50,30 @@ public class MainActivity extends Activity {
 
         statusText = findViewById(R.id.status_text);
         selectAppBtn = findViewById(R.id.btn_select_app);
+        selectColorBtn = findViewById(R.id.btn_select_color);
+        selectBlurBtn = findViewById(R.id.btn_select_blur);
         grantPermissionBtn = findViewById(R.id.btn_grant_permission);
         Button pinWidgetBtn = findViewById(R.id.btn_pin_widget);
         openAppBtn = findViewById(R.id.btn_open_ytm);
 
-        previewBg = findViewById(R.id.tuned_blurred_bg);
-        previewDisc = findViewById(R.id.tuned_disc_art);
-        previewProgress = findViewById(R.id.tuned_progress_img);
-        previewTitle = findViewById(R.id.tuned_title);
-        previewArtist = findViewById(R.id.tuned_artist);
-        previewElapsed = findViewById(R.id.tuned_elapsed);
-        previewDuration = findViewById(R.id.tuned_duration);
-        previewPlayPause = findViewById(R.id.tuned_btn_play_pause);
+        previewVinyl = findViewById(R.id.preview_vinyl);
+        previewWide = findViewById(R.id.preview_wide);
+        previewPill = findViewById(R.id.preview_pill);
+        badgeVinyl = findViewById(R.id.badge_style_vinyl);
+        badgeWide = findViewById(R.id.badge_style_wide);
+        badgePill = findViewById(R.id.badge_style_pill);
 
-        ImageButton previewPrev = findViewById(R.id.tuned_btn_prev);
-        ImageButton previewNext = findViewById(R.id.tuned_btn_next);
-
-        previewPrev.setOnClickListener(v -> MediaNotificationListener.skipToPrevious(this));
-        previewNext.setOnClickListener(v -> MediaNotificationListener.skipToNext(this));
-        previewPlayPause.setOnClickListener(v -> {
-            MediaNotificationListener.togglePlayPause(this);
-            MediaState.isPlaying = !MediaState.isPlaying;
-            updateUI();
-        });
-        findViewById(R.id.tuned_info_container).setOnClickListener(v -> MediaNotificationListener.openTargetApp(this));
+        findViewById(R.id.card_style_vinyl).setOnClickListener(v -> selectStyle(AppPrefs.STYLE_VINYL_DISC));
+        findViewById(R.id.card_style_wide).setOnClickListener(v -> selectStyle(AppPrefs.STYLE_WIDE_GLASS));
+        findViewById(R.id.card_style_pill).setOnClickListener(v -> selectStyle(AppPrefs.STYLE_MINIMAL_PILL));
 
         selectAppBtn.setOnClickListener(v -> showTargetAppPicker());
+        selectColorBtn.setOnClickListener(v -> showColorPicker());
+        selectBlurBtn.setOnClickListener(v -> showBlurPicker());
 
-        grantPermissionBtn.setOnClickListener(v -> {
-            Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
-            startActivity(intent);
-        });
+        grantPermissionBtn.setOnClickListener(v ->
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        );
 
         pinWidgetBtn.setOnClickListener(v -> {
             AppWidgetManager manager = AppWidgetManager.getInstance(this);
@@ -91,6 +86,13 @@ public class MainActivity extends Activity {
         });
 
         openAppBtn.setOnClickListener(v -> MediaNotificationListener.openTargetApp(this));
+    }
+
+    private void selectStyle(int style) {
+        AppPrefs.setWidgetStyle(this, style);
+        TunedMusicWidgetProvider.refreshAllWidgets(this);
+        updateUI();
+        Toast.makeText(this, "Applied: " + AppPrefs.getStyleLabel(style), Toast.LENGTH_SHORT).show();
     }
 
     private void showTargetAppPicker() {
@@ -120,6 +122,46 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private void showColorPicker() {
+        int current = AppPrefs.getAccentMode(this);
+        int checkedItem = 0;
+        for (int i = 0; i < AppPrefs.ACCENT_VALUES.length; i++) {
+            if (AppPrefs.ACCENT_VALUES[i] == current) {
+                checkedItem = i;
+                break;
+            }
+        }
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Accent Color")
+                .setSingleChoiceItems(AppPrefs.ACCENT_LABELS, checkedItem, (dialog, which) -> {
+                    AppPrefs.setAccentMode(this, AppPrefs.ACCENT_VALUES[which]);
+                    MediaState.forceRebuild(this);
+                    TunedMusicWidgetProvider.refreshAllWidgets(this);
+                    updateUI();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showBlurPicker() {
+        String[] labels = new String[]{"Soft Blur", "Deep Blur", "Heavy Blur"};
+        int checkedItem = Math.max(0, Math.min(2, AppPrefs.getBlurStrength(this) - 1));
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Card Blur Strength")
+                .setSingleChoiceItems(labels, checkedItem, (dialog, which) -> {
+                    AppPrefs.setBlurStrength(this, which + 1);
+                    MediaState.forceRebuild(this);
+                    TunedMusicWidgetProvider.refreshAllWidgets(this);
+                    updateUI();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -138,11 +180,24 @@ public class MainActivity extends Activity {
     }
 
     private void updateUI() {
-        MediaState.ensureDefaultBitmaps();
+        MediaState.ensureBitmaps(this);
+        int accent = MediaState.accentColor;
+        int style = AppPrefs.getWidgetStyle(this);
         String targetPkg = AppPrefs.getTargetPackage(this);
         String targetLabel = AppPrefs.getAppDisplayLabel(this, targetPkg);
+
         selectAppBtn.setText("Linked App: " + targetLabel);
+        selectColorBtn.setText("Color: " + AppPrefs.getAccentLabel(AppPrefs.getAccentMode(this)));
+        int blur = AppPrefs.getBlurStrength(this);
+        selectBlurBtn.setText("Blur: " + (blur >= 3 ? "Heavy" : (blur == 2 ? "Deep" : "Soft")));
         openAppBtn.setText(targetPkg.isEmpty() ? "Open YouTube Music" : "Open " + targetLabel);
+
+        badgeVinyl.setText(style == AppPrefs.STYLE_VINYL_DISC ? "SELECTED" : "");
+        badgeVinyl.setTextColor(accent);
+        badgeWide.setText(style == AppPrefs.STYLE_WIDE_GLASS ? "SELECTED" : "");
+        badgeWide.setTextColor(accent);
+        badgePill.setText(style == AppPrefs.STYLE_MINIMAL_PILL ? "SELECTED" : "");
+        badgePill.setTextColor(accent);
 
         boolean granted = MediaNotificationListener.isPermissionGranted(this);
         if (granted) {
@@ -153,25 +208,50 @@ public class MainActivity extends Activity {
             statusText.setTextColor(0xFF4ADE80);
             grantPermissionBtn.setText("Notification Access Granted");
         } else {
-            statusText.setText("Grant Notification Access so the widget can read " + (targetPkg.isEmpty() ? "your music app" : targetLabel));
+            statusText.setText("Tap 'Grant Notification Access' to link " + (targetPkg.isEmpty() ? "your music app" : targetLabel));
             statusText.setTextColor(0xFFFFB4C8);
             grantPermissionBtn.setText("Grant Notification Access");
         }
 
-        int accent = MediaState.accentColor;
-        previewBg.setImageBitmap(MediaState.blurredBgBitmap);
-        previewDisc.setImageBitmap(MediaState.discBitmap);
-        previewProgress.setImageBitmap(ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent));
+        bindPreview(previewVinyl, AppPrefs.STYLE_VINYL_DISC, accent);
+        bindPreview(previewWide, AppPrefs.STYLE_WIDE_GLASS, accent);
+        bindPreview(previewPill, AppPrefs.STYLE_MINIMAL_PILL, accent);
+    }
 
-        previewTitle.setText(MediaState.title);
-        previewTitle.setTextColor(accent);
-        previewArtist.setText(MediaState.artist);
+    private void bindPreview(View root, int style, int accent) {
+        ImageView bg = root.findViewById(R.id.tuned_blurred_bg);
+        TextView title = root.findViewById(R.id.tuned_title);
+        TextView artist = root.findViewById(R.id.tuned_artist);
+        ImageButton playPause = root.findViewById(R.id.tuned_btn_play_pause);
 
-        previewElapsed.setText(MediaState.formatTime(MediaState.getLivePositionMs()));
-        previewElapsed.setTextColor(accent);
-        previewDuration.setText(MediaState.formatTime(MediaState.durationMs));
-        previewDuration.setTextColor(accent);
+        title.setText(MediaState.title);
+        title.setTextColor(style == AppPrefs.STYLE_VINYL_DISC ? accent : 0xFFFFFFFF);
+        artist.setText(MediaState.artist);
+        playPause.setImageResource(MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
 
-        previewPlayPause.setImageResource(MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
+        if (style == AppPrefs.STYLE_MINIMAL_PILL) {
+            bg.setImageBitmap(MediaState.blurredPillBgBitmap);
+            ImageView disc = root.findViewById(R.id.tuned_disc_art);
+            disc.setImageBitmap(MediaState.discBitmap);
+        } else {
+            bg.setImageBitmap(MediaState.blurredBgBitmap);
+            TextView elapsed = root.findViewById(R.id.tuned_elapsed);
+            TextView duration = root.findViewById(R.id.tuned_duration);
+            ImageView progress = root.findViewById(R.id.tuned_progress_img);
+
+            elapsed.setText(MediaState.formatTime(MediaState.getLivePositionMs()));
+            elapsed.setTextColor(accent);
+            duration.setText(MediaState.formatTime(MediaState.durationMs));
+            duration.setTextColor(accent);
+            progress.setImageBitmap(ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent));
+
+            if (style == AppPrefs.STYLE_WIDE_GLASS) {
+                ImageView square = root.findViewById(R.id.tuned_square_art);
+                square.setImageBitmap(MediaState.squareArtBitmap);
+            } else {
+                ImageView disc = root.findViewById(R.id.tuned_disc_art);
+                disc.setImageBitmap(MediaState.discBitmap);
+            }
+        }
     }
 }

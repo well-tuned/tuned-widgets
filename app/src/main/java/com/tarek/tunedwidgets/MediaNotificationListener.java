@@ -348,7 +348,7 @@ public class MediaNotificationListener extends NotificationListenerService {
             art = metadata.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
         }
         if (art != null) {
-            MediaState.updateArtwork(art);
+            MediaState.updateArtwork(this, art);
         }
     }
 

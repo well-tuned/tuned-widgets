@@ -61,45 +61,58 @@ public class TunedMusicWidgetProvider extends AppWidgetProvider {
     }
 
     private static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId) {
-        MediaState.ensureDefaultBitmaps();
+        MediaState.ensureBitmaps(context);
+        int style = AppPrefs.getWidgetStyle(context);
+        int accent = MediaState.accentColor;
 
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_tuned_music);
+        int layoutRes;
+        if (style == AppPrefs.STYLE_WIDE_GLASS) {
+            layoutRes = R.layout.widget_wide_glass;
+        } else if (style == AppPrefs.STYLE_MINIMAL_PILL) {
+            layoutRes = R.layout.widget_minimal_pill;
+        } else {
+            layoutRes = R.layout.widget_tuned_music;
+        }
 
-        // Bind actions.
+        RemoteViews views = new RemoteViews(context.getPackageName(), layoutRes);
+
+        // Common bindings across all 3 card styles.
         views.setOnClickPendingIntent(R.id.tuned_info_container, createBroadcastPendingIntent(context, ACTION_OPEN_APP, 10));
-        views.setOnClickPendingIntent(R.id.tuned_btn_prev, createBroadcastPendingIntent(context, ACTION_PREV, 11));
         views.setOnClickPendingIntent(R.id.tuned_btn_play_pause, createBroadcastPendingIntent(context, ACTION_PLAY_PAUSE, 12));
         views.setOnClickPendingIntent(R.id.tuned_btn_next, createBroadcastPendingIntent(context, ACTION_NEXT, 13));
 
-        int accent = MediaState.accentColor;
-
-        // Track title & artist.
         views.setTextViewText(R.id.tuned_title, MediaState.title);
-        views.setTextColor(R.id.tuned_title, accent);
+        views.setTextColor(R.id.tuned_title, style == AppPrefs.STYLE_VINYL_DISC ? accent : 0xFFFFFFFF);
         views.setTextViewText(R.id.tuned_artist, MediaState.artist);
 
-        // Live elapsed & total duration.
-        long livePos = MediaState.getLivePositionMs();
-        views.setTextViewText(R.id.tuned_elapsed, MediaState.formatTime(livePos));
-        views.setTextColor(R.id.tuned_elapsed, accent);
-        views.setTextViewText(R.id.tuned_duration, MediaState.formatTime(MediaState.durationMs));
-        views.setTextColor(R.id.tuned_duration, accent);
-
-        // Dynamic accent-colored progress bar with thumb dot.
-        views.setImageViewBitmap(
-                R.id.tuned_progress_img,
-                ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent)
-        );
-
-        // Blurred album art card & circular vinyl disc.
-        views.setImageViewBitmap(R.id.tuned_blurred_bg, MediaState.blurredBgBitmap);
-        views.setImageViewBitmap(R.id.tuned_disc_art, MediaState.discBitmap);
-
-        // Play/Pause icon inside the circular disc.
         views.setImageViewResource(
                 R.id.tuned_btn_play_pause,
                 MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play
         );
+
+        if (style == AppPrefs.STYLE_MINIMAL_PILL) {
+            views.setImageViewBitmap(R.id.tuned_blurred_bg, MediaState.blurredPillBgBitmap);
+            views.setImageViewBitmap(R.id.tuned_disc_art, MediaState.discBitmap);
+        } else {
+            views.setOnClickPendingIntent(R.id.tuned_btn_prev, createBroadcastPendingIntent(context, ACTION_PREV, 11));
+            views.setImageViewBitmap(R.id.tuned_blurred_bg, MediaState.blurredBgBitmap);
+
+            long livePos = MediaState.getLivePositionMs();
+            views.setTextViewText(R.id.tuned_elapsed, MediaState.formatTime(livePos));
+            views.setTextColor(R.id.tuned_elapsed, accent);
+            views.setTextViewText(R.id.tuned_duration, MediaState.formatTime(MediaState.durationMs));
+            views.setTextColor(R.id.tuned_duration, accent);
+            views.setImageViewBitmap(
+                    R.id.tuned_progress_img,
+                    ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent)
+            );
+
+            if (style == AppPrefs.STYLE_WIDE_GLASS) {
+                views.setImageViewBitmap(R.id.tuned_square_art, MediaState.squareArtBitmap);
+            } else {
+                views.setImageViewBitmap(R.id.tuned_disc_art, MediaState.discBitmap);
+            }
+        }
 
         manager.updateAppWidget(appWidgetId, views);
     }

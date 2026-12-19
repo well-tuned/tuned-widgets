@@ -4,6 +4,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -20,23 +22,23 @@ public final class ArtworkProcessor {
         if (bitmap == null || bitmap.isRecycled()) {
             return DEFAULT_ACCENT_COLOR;
         }
-        Bitmap sample = Bitmap.createScaledBitmap(bitmap, 16, 16, true);
+        Bitmap sample = Bitmap.createScaledBitmap(bitmap, 18, 18, true);
         float bestScore = -1f;
         int bestColor = DEFAULT_ACCENT_COLOR;
         float[] hsv = new float[3];
 
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
+        for (int y = 0; y < 18; y++) {
+            for (int x = 0; x < 18; x++) {
                 int pixel = sample.getPixel(x, y);
                 Color.colorToHSV(pixel, hsv);
-                if (hsv[2] < 0.30f || hsv[1] < 0.22f) {
+                if (hsv[2] < 0.28f || hsv[1] < 0.20f) {
                     continue;
                 }
-                float score = hsv[1] * 0.7f + hsv[2] * 0.3f;
+                float score = hsv[1] * 0.72f + hsv[2] * 0.28f;
                 if (score > bestScore) {
                     bestScore = score;
-                    hsv[2] = Math.max(0.80f, hsv[2]);
-                    hsv[1] = Math.min(0.95f, Math.max(0.45f, hsv[1]));
+                    hsv[2] = Math.max(0.84f, hsv[2]);
+                    hsv[1] = Math.min(0.95f, Math.max(0.48f, hsv[1]));
                     bestColor = Color.HSVToColor(hsv);
                 }
             }
@@ -53,15 +55,7 @@ public final class ArtworkProcessor {
         float strokeWidth = 10f;
 
         if (source != null && !source.isRecycled()) {
-            int minDim = Math.min(source.getWidth(), source.getHeight());
-            int xOffset = (source.getWidth() - minDim) / 2;
-            int yOffset = (source.getHeight() - minDim) / 2;
-            Bitmap square = Bitmap.createBitmap(source, xOffset, yOffset, minDim, minDim);
-            Bitmap scaled = Bitmap.createScaledBitmap(square, size, size, true);
-            if (square != source && square != scaled) {
-                square.recycle();
-            }
-
+            Bitmap scaled = centerCropSquare(source, size);
             Paint imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             imagePaint.setShader(new BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
             canvas.drawCircle(radius, radius, radius - strokeWidth / 2f, imagePaint);
@@ -72,22 +66,21 @@ public final class ArtworkProcessor {
             Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             bgPaint.setShader(new LinearGradient(
                     0f, 0f, size, size,
-                    0xFF2B1328, 0xFF14182E,
+                    darkenColor(borderColor, 0.35f), 0xFF10101A,
                     Shader.TileMode.CLAMP
             ));
             canvas.drawCircle(radius, radius, radius - strokeWidth / 2f, bgPaint);
 
-            // Subtle vinyl grooves.
             Paint groovePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             groovePaint.setStyle(Paint.Style.STROKE);
-            groovePaint.setStrokeWidth(2f);
-            groovePaint.setColor(0x22FFFFFF);
+            groovePaint.setStrokeWidth(2.5f);
+            groovePaint.setColor(0x28FFFFFF);
             canvas.drawCircle(radius, radius, radius * 0.78f, groovePaint);
             canvas.drawCircle(radius, radius, radius * 0.62f, groovePaint);
             canvas.drawCircle(radius, radius, radius * 0.46f, groovePaint);
         }
 
-        // Colored accent ring around the circular disc.
+        // Vibrant outer accent ring.
         Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(strokeWidth);
@@ -97,52 +90,91 @@ public final class ArtworkProcessor {
         return output;
     }
 
-    public static Bitmap createBlurredCardBitmap(Bitmap source) {
-        int outW = 640;
-        int outH = 220;
-        float cornerRadius = 40f;
+    public static Bitmap createRoundedSquareArtBitmap(Bitmap source, int size, float cornerRadius, int accentColor) {
+        Bitmap output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(output);
+        RectF rect = new RectF(0f, 0f, size, size);
 
+        if (source != null && !source.isRecycled()) {
+            Bitmap scaled = centerCropSquare(source, size);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setShader(new BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint);
+            if (scaled != source) {
+                scaled.recycle();
+            }
+        } else {
+            Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bg.setShader(new LinearGradient(
+                    0f, 0f, size, size,
+                    accentColor, 0xFF191928,
+                    Shader.TileMode.CLAMP
+            ));
+            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, bg);
+        }
+        return output;
+    }
+
+    /**
+     * Produces a rich, deeply blurred album-art card background with boosted color saturation
+     * and subtle translucent depth — zero harsh border stroke.
+     */
+    public static Bitmap createBlurredCardBitmap(Bitmap source, int outW, int outH, float cornerRadius, int accentColor, int blurStrength) {
         Bitmap output = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
         RectF rect = new RectF(0f, 0f, outW, outH);
 
         if (source != null && !source.isRecycled()) {
-            Bitmap small = Bitmap.createScaledBitmap(source, 48, 22, true);
-            Bitmap blurred = fastBoxBlur(small, 6);
+            int smallW = blurStrength >= 3 ? 28 : (blurStrength == 2 ? 40 : 56);
+            int smallH = Math.max(12, Math.round(smallW * ((float) outH / (float) outW)));
+            int radius = blurStrength >= 3 ? 10 : (blurStrength == 2 ? 7 : 4);
+
+            Bitmap small = Bitmap.createScaledBitmap(source, smallW, smallH, true);
+            Bitmap blurred = fastBoxBlur(small, radius, 3);
             small.recycle();
 
             Bitmap scaledBlur = Bitmap.createScaledBitmap(blurred, outW, outH, true);
             blurred.recycle();
 
+            // Boost saturation slightly so blurred colors pop richly even on moody covers.
+            ColorMatrix cm = new ColorMatrix();
+            cm.setSaturation(1.45f);
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColorFilter(new ColorMatrixColorFilter(cm));
             paint.setShader(new BitmapShader(scaledBlur, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint);
             scaledBlur.recycle();
 
-            // Dark gradient scrim for crisp contrast on text and timestamps.
+            // Soft dark tint + subtle accent glow so text stays crisp without killing the blur colors.
+            int tintLeft = withAlpha(darkenColor(accentColor, 0.25f), 0x8A);
+            int tintRight = 0x660B0B12;
             Paint scrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             scrimPaint.setShader(new LinearGradient(
                     0f, 0f, outW, outH,
-                    0xB80A0A12, 0x8012101A,
+                    tintLeft, tintRight,
                     Shader.TileMode.CLAMP
             ));
             canvas.drawRoundRect(rect, cornerRadius, cornerRadius, scrimPaint);
         } else {
+            int left = withAlpha(darkenColor(accentColor, 0.42f), 0xEE);
+            int right = withAlpha(darkenColor(accentColor, 0.16f), 0xEE);
             Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             bgPaint.setShader(new LinearGradient(
                     0f, 0f, outW, outH,
-                    0xE6221122, 0xE6141422,
+                    left, right,
                     Shader.TileMode.CLAMP
             ));
             canvas.drawRoundRect(rect, cornerRadius, cornerRadius, bgPaint);
         }
 
-        // Subtle glass edge border.
-        Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        strokePaint.setStyle(Paint.Style.STROKE);
-        strokePaint.setStrokeWidth(2f);
-        strokePaint.setColor(0x28FFFFFF);
-        canvas.drawRoundRect(new RectF(1f, 1f, outW - 1f, outH - 1f), cornerRadius, cornerRadius, strokePaint);
+        // Ultra-subtle top highlight glow (liquid glass feel without a boxy stroke).
+        Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        highlightPaint.setShader(new LinearGradient(
+                0f, 0f, 0f, outH * 0.45f,
+                0x24FFFFFF, 0x00FFFFFF,
+                Shader.TileMode.CLAMP
+        ));
+        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, highlightPaint);
 
         return output;
     }
@@ -160,25 +192,53 @@ public final class ArtworkProcessor {
         Canvas canvas = new Canvas(output);
 
         Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        trackPaint.setColor(0x4DFFFFFF);
+        trackPaint.setColor(0x45FFFFFF);
         canvas.drawRoundRect(new RectF(0f, cy - trackH / 2f, width, cy + trackH / 2f), trackH / 2f, trackH / 2f, trackPaint);
 
         Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         fillPaint.setColor(accentColor);
         canvas.drawRoundRect(new RectF(0f, cy - trackH / 2f, fillX, cy + trackH / 2f), trackH / 2f, trackH / 2f, fillPaint);
 
+        // Soft halo behind thumb dot.
+        Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        glowPaint.setColor(withAlpha(accentColor, 0x55));
+        canvas.drawCircle(fillX, cy, thumbR + 4f, glowPaint);
+
         canvas.drawCircle(fillX, cy, thumbR, fillPaint);
         return output;
     }
 
-    private static Bitmap fastBoxBlur(Bitmap src, int radius) {
+    private static Bitmap centerCropSquare(Bitmap source, int size) {
+        int minDim = Math.min(source.getWidth(), source.getHeight());
+        int xOffset = (source.getWidth() - minDim) / 2;
+        int yOffset = (source.getHeight() - minDim) / 2;
+        Bitmap square = Bitmap.createBitmap(source, xOffset, yOffset, minDim, minDim);
+        Bitmap scaled = Bitmap.createScaledBitmap(square, size, size, true);
+        if (square != source && square != scaled) {
+            square.recycle();
+        }
+        return scaled;
+    }
+
+    private static int darkenColor(int color, float factor) {
+        int r = Math.round(Color.red(color) * factor);
+        int g = Math.round(Color.green(color) * factor);
+        int b = Math.round(Color.blue(color) * factor);
+        return Color.rgb(r, g, b);
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (alpha << 24) | (color & 0x00FFFFFF);
+    }
+
+    private static Bitmap fastBoxBlur(Bitmap src, int radius, int passes) {
         int w = src.getWidth();
         int h = src.getHeight();
         int[] pix = new int[w * h];
         src.getPixels(pix, 0, w, 0, 0, w, h);
         int[] tmp = new int[w * h];
 
-        for (int pass = 0; pass < 2; pass++) {
+        for (int pass = 0; pass < passes; pass++) {
             for (int y = 0; y < h; y++) {
                 int rSum = 0, gSum = 0, bSum = 0, count = 0;
                 for (int x = -radius; x <= radius; x++) {

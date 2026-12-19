@@ -12,7 +12,43 @@ public final class AppPrefs {
 
     public static final String PREFS_NAME = "tuned_widgets_prefs";
     public static final String KEY_TARGET_PACKAGE = "target_package";
+    public static final String KEY_WIDGET_STYLE = "widget_style";
+    public static final String KEY_ACCENT_MODE = "accent_mode";
+    public static final String KEY_BLUR_STRENGTH = "blur_strength";
+
     public static final String TARGET_AUTO = "";
+
+    public static final int STYLE_VINYL_DISC = 0;
+    public static final int STYLE_WIDE_GLASS = 1;
+    public static final int STYLE_MINIMAL_PILL = 2;
+
+    public static final int ACCENT_AUTO = 0;
+    public static final int ACCENT_PINK = 0xFFFF649B;
+    public static final int ACCENT_PURPLE = 0xFFB388FF;
+    public static final int ACCENT_CYAN = 0xFF38BDF8;
+    public static final int ACCENT_EMERALD = 0xFF34D399;
+    public static final int ACCENT_AMBER = 0xFFFBBF24;
+    public static final int ACCENT_WHITE = 0xFFFFFFFF;
+
+    public static final int[] ACCENT_VALUES = new int[]{
+            ACCENT_AUTO,
+            ACCENT_PINK,
+            ACCENT_PURPLE,
+            ACCENT_CYAN,
+            ACCENT_EMERALD,
+            ACCENT_AMBER,
+            ACCENT_WHITE
+    };
+
+    public static final String[] ACCENT_LABELS = new String[]{
+            "Auto",
+            "Pink",
+            "Purple",
+            "Cyan",
+            "Green",
+            "Amber",
+            "White"
+    };
 
     public static final String[] KNOWN_MUSIC_PACKAGES = new String[]{
             "app.morphe.android.apps.youtube.music",
@@ -40,14 +76,60 @@ public final class AppPrefs {
     private AppPrefs() {
     }
 
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
     public static String getTargetPackage(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        return prefs.getString(KEY_TARGET_PACKAGE, TARGET_AUTO);
+        return prefs(context).getString(KEY_TARGET_PACKAGE, TARGET_AUTO);
     }
 
     public static void setTargetPackage(Context context, String packageName) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putString(KEY_TARGET_PACKAGE, packageName == null ? TARGET_AUTO : packageName).apply();
+        prefs(context).edit().putString(KEY_TARGET_PACKAGE, packageName == null ? TARGET_AUTO : packageName).apply();
+    }
+
+    public static int getWidgetStyle(Context context) {
+        return prefs(context).getInt(KEY_WIDGET_STYLE, STYLE_VINYL_DISC);
+    }
+
+    public static void setWidgetStyle(Context context, int style) {
+        prefs(context).edit().putInt(KEY_WIDGET_STYLE, style).apply();
+    }
+
+    public static int getAccentMode(Context context) {
+        return prefs(context).getInt(KEY_ACCENT_MODE, ACCENT_AUTO);
+    }
+
+    public static void setAccentMode(Context context, int colorOrAuto) {
+        prefs(context).edit().putInt(KEY_ACCENT_MODE, colorOrAuto).apply();
+    }
+
+    public static int getBlurStrength(Context context) {
+        return prefs(context).getInt(KEY_BLUR_STRENGTH, 2); // 1=Soft, 2=Deep, 3=Heavy
+    }
+
+    public static void setBlurStrength(Context context, int strength) {
+        prefs(context).edit().putInt(KEY_BLUR_STRENGTH, strength).apply();
+    }
+
+    public static String getStyleLabel(int style) {
+        switch (style) {
+            case STYLE_WIDE_GLASS:
+                return "Wide Glass";
+            case STYLE_MINIMAL_PILL:
+                return "Minimal Pill";
+            default:
+                return "Vinyl Disc";
+        }
+    }
+
+    public static String getAccentLabel(int accentMode) {
+        for (int i = 0; i < ACCENT_VALUES.length; i++) {
+            if (ACCENT_VALUES[i] == accentMode) {
+                return ACCENT_LABELS[i];
+            }
+        }
+        return "Auto";
     }
 
     public static String getAppDisplayLabel(Context context, String packageName) {
