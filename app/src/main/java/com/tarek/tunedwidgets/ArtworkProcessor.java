@@ -199,16 +199,57 @@ public final class ArtworkProcessor {
             int tintPercent,
             int materialMode
     ) {
+        return createLiquidGlassCardBitmap(
+                wallpaper, outW, outH, cornerRadius, accentColor,
+                blurRadius, refractionPercent, dispersionPercent, tintPercent, materialMode,
+                50, 50, null, 0, 0
+        );
+    }
+
+    public static Bitmap createLiquidGlassCardBitmap(
+            Bitmap wallpaper,
+            int outW,
+            int outH,
+            float cornerRadius,
+            int accentColor,
+            int blurRadius,
+            int refractionPercent,
+            int dispersionPercent,
+            int tintPercent,
+            int materialMode,
+            int offsetXPercent,
+            int offsetYPercent,
+            int[] screenBounds,
+            int screenW,
+            int screenH
+    ) {
         if (wallpaper == null || wallpaper.isRecycled()) {
             return createBlurredCardBitmap(null, outW, outH, cornerRadius, accentColor, blurRadius > 14 ? 3 : (blurRadius > 6 ? 2 : 1));
         }
 
-        // Crop a matching horizontal band from the active wallpaper.
+        // Crop the EXACT rectangle underneath this widget on the screen.
         int srcW = wallpaper.getWidth();
         int srcH = wallpaper.getHeight();
-        int cropH = Math.max(1, Math.min(srcH, Math.round(srcW * ((float) outH / (float) outW) * 1.25f)));
-        int cropY = Math.max(0, (srcH - cropH) / 2);
-        Bitmap band = Bitmap.createBitmap(wallpaper, 0, cropY, srcW, cropH);
+        int cropX, cropY, cropW, cropH;
+
+        if (screenBounds != null && screenBounds.length == 4 && screenW > 0 && screenH > 0) {
+            // Map exact screen pixel Rect (from intent.getSourceBounds()) to wallpaper coordinates.
+            float scaleX = (float) srcW / (float) screenW;
+            float scaleY = (float) srcH / (float) screenH;
+            cropX = Math.max(0, Math.min(srcW - 10, Math.round(screenBounds[0] * scaleX)));
+            cropY = Math.max(0, Math.min(srcH - 10, Math.round(screenBounds[1] * scaleY)));
+            cropW = Math.max(10, Math.min(srcW - cropX, Math.round((screenBounds[2] - screenBounds[0]) * scaleX)));
+            cropH = Math.max(10, Math.min(srcH - cropY, Math.round((screenBounds[3] - screenBounds[1]) * scaleY)));
+        } else {
+            // Use user's calibrated X/Y position slider (% of screen).
+            cropW = Math.max(10, Math.min(srcW, Math.round(srcW * 0.92f)));
+            cropH = Math.max(10, Math.min(srcH, Math.round(cropW * ((float) outH / (float) outW))));
+            int maxX = Math.max(0, srcW - cropW);
+            int maxY = Math.max(0, srcH - cropH);
+            cropX = Math.round(maxX * (Math.max(0, Math.min(100, offsetXPercent)) / 100f));
+            cropY = Math.round(maxY * (Math.max(0, Math.min(100, offsetYPercent)) / 100f));
+        }
+        Bitmap band = Bitmap.createBitmap(wallpaper, cropX, cropY, cropW, cropH);
 
         // Render optical pass at crisp half-res (320x110) then upscale smoothly for speed & zero lag.
         int optW = Math.max(160, outW / 2);

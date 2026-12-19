@@ -37,6 +37,8 @@ public final class MediaState {
     private static int cachedDispersion = -1;
     private static int cachedTint = -1;
     private static int cachedMaterial = -1;
+    private static int cachedOffsetX = -1;
+    private static int cachedOffsetY = -1;
 
     private MediaState() {
     }
@@ -64,6 +66,8 @@ public final class MediaState {
         int dispersion = AppPrefs.getGlassDispersion(context);
         int tint = AppPrefs.getGlassTint(context);
         int material = AppPrefs.getGlassMaterial(context);
+        int offsetX = AppPrefs.getWallpaperOffsetX(context);
+        int offsetY = AppPrefs.getWallpaperOffsetY(context);
         int desiredAccent = desiredMode == AppPrefs.ACCENT_AUTO ? extractedAccentColor : desiredMode;
         accentColor = desiredAccent;
 
@@ -82,11 +86,13 @@ public final class MediaState {
                 && cachedRefraction == refraction
                 && cachedDispersion == dispersion
                 && cachedTint == tint
-                && cachedMaterial == material) {
+                && cachedMaterial == material
+                && cachedOffsetX == offsetX
+                && cachedOffsetY == offsetY) {
             return;
         }
 
-        rebuildBitmaps(desiredAccent, blurRadius, backdrop, refraction, dispersion, tint, material);
+        rebuildBitmaps(desiredAccent, blurRadius, backdrop, refraction, dispersion, tint, material, offsetX, offsetY);
     }
 
     public static void updateArtwork(Context context, Bitmap art) {
@@ -110,11 +116,13 @@ public final class MediaState {
         int dispersion = AppPrefs.getGlassDispersion(context);
         int tint = AppPrefs.getGlassTint(context);
         int material = AppPrefs.getGlassMaterial(context);
+        int offsetX = AppPrefs.getWallpaperOffsetX(context);
+        int offsetY = AppPrefs.getWallpaperOffsetY(context);
         if (backdrop == AppPrefs.BACKDROP_LIQUID_GLASS) {
             loadWallpaperFromProvider(context);
         }
         accentColor = desiredMode == AppPrefs.ACCENT_AUTO ? extractedAccentColor : desiredMode;
-        rebuildBitmaps(accentColor, blurRadius, backdrop, refraction, dispersion, tint, material);
+        rebuildBitmaps(accentColor, blurRadius, backdrop, refraction, dispersion, tint, material, offsetX, offsetY);
     }
 
     private static void rebuildBitmaps(
@@ -124,7 +132,9 @@ public final class MediaState {
             int refraction,
             int dispersion,
             int tint,
-            int material
+            int material,
+            int offsetX,
+            int offsetY
     ) {
         discBitmap = ArtworkProcessor.createCircularDiscBitmap(rawArt, accent);
         squareArtBitmap = ArtworkProcessor.createRoundedSquareArtBitmap(rawArt, 220, 32f, accent);
@@ -136,10 +146,12 @@ public final class MediaState {
 
         if (sourceForGlass != null && !sourceForGlass.isRecycled()) {
             blurredBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
-                    sourceForGlass, 640, 220, 44f, accent, blurRadius, refraction, dispersion, tint, material
+                    sourceForGlass, 640, 220, 44f, accent, blurRadius, refraction, dispersion, tint, material,
+                    offsetX, offsetY, null, 0, 0
             );
             blurredPillBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
-                    sourceForGlass, 640, 150, 75f, accent, blurRadius, refraction, dispersion, tint, material
+                    sourceForGlass, 640, 150, 75f, accent, blurRadius, refraction, dispersion, tint, material,
+                    offsetX, offsetY, null, 0, 0
             );
         } else {
             int strength = blurRadius > 14 ? 3 : (blurRadius > 6 ? 2 : 1);
@@ -154,6 +166,8 @@ public final class MediaState {
         cachedDispersion = dispersion;
         cachedTint = tint;
         cachedMaterial = material;
+        cachedOffsetX = offsetX;
+        cachedOffsetY = offsetY;
     }
 
     public static long getLivePositionMs() {

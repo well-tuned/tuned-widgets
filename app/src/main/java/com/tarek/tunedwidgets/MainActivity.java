@@ -196,6 +196,10 @@ public class MainActivity extends Activity {
             AppPrefs.setGlassTint(this, val);
             applyGlassChange();
         });
+        addSlider(container, "Wallpaper Y Position (Top → Bottom)", 100, AppPrefs.getWallpaperOffsetY(this), "%", val -> {
+            AppPrefs.setWallpaperOffsetY(this, val);
+            applyGlassChange();
+        });
 
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Liquid Glass & Blur Settings")

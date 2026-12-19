@@ -21,6 +21,8 @@ public final class AppPrefs {
     public static final String KEY_GLASS_TINT = "glass_tint";
     public static final String KEY_GLASS_MATERIAL = "glass_material"; // 0=Regular, 1=Clear
     public static final String KEY_BACKDROP_MODE = "backdrop_mode";
+    public static final String KEY_WALLPAPER_OFFSET_Y = "wallpaper_offset_y"; // 0..100 (% of screen height)
+    public static final String KEY_WALLPAPER_OFFSET_X = "wallpaper_offset_x"; // 0..100 (% of screen width)
 
     public static final int BACKDROP_ALBUM = 0;
     public static final int BACKDROP_LIQUID_GLASS = 1;
@@ -169,6 +171,49 @@ public final class AppPrefs {
 
     public static void setGlassMaterial(Context context, int material) {
         prefs(context).edit().putInt(KEY_GLASS_MATERIAL, material).apply();
+    }
+
+    public static int getWallpaperOffsetY(Context context) {
+        return prefs(context).getInt(KEY_WALLPAPER_OFFSET_Y, 50); // 0=Top, 50=Center, 100=Bottom
+    }
+
+    public static void setWallpaperOffsetY(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_WALLPAPER_OFFSET_Y, Math.max(0, Math.min(100, percent))).apply();
+    }
+
+    public static int getWallpaperOffsetX(Context context) {
+        return prefs(context).getInt(KEY_WALLPAPER_OFFSET_X, 50); // 0=Left, 50=Center, 100=Right
+    }
+
+    public static void setWallpaperOffsetX(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_WALLPAPER_OFFSET_X, Math.max(0, Math.min(100, percent))).apply();
+    }
+
+    public static void saveWidgetBounds(Context context, int appWidgetId, int left, int top, int right, int bottom) {
+        prefs(context).edit()
+                .putString("bounds_" + appWidgetId, left + "," + top + "," + right + "," + bottom)
+                .apply();
+    }
+
+    public static int[] getWidgetBounds(Context context, int appWidgetId) {
+        String raw = prefs(context).getString("bounds_" + appWidgetId, null);
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+        String[] parts = raw.split(",");
+        if (parts.length != 4) {
+            return null;
+        }
+        try {
+            return new int[]{
+                    Integer.parseInt(parts[0]),
+                    Integer.parseInt(parts[1]),
+                    Integer.parseInt(parts[2]),
+                    Integer.parseInt(parts[3])
+            };
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public static String getStyleLabel(int style) {

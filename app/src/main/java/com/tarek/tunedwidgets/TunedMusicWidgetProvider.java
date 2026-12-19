@@ -6,6 +6,9 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.util.DisplayMetrics;
 import android.widget.RemoteViews;
 
 /**
@@ -41,6 +44,12 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         if (intent == null || intent.getAction() == null) {
             return;
+        }
+        // Automatically capture this widget's EXACT screen coordinates from the launcher!
+        Rect bounds = intent.getSourceBounds();
+        int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+        if (bounds != null && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && bounds.width() > 0 && bounds.height() > 0) {
+            AppPrefs.saveWidgetBounds(context, widgetId, bounds.left, bounds.top, bounds.right, bounds.bottom);
         }
         switch (intent.getAction()) {
             case ACTION_PLAY_PAUSE:
@@ -107,9 +116,9 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
 
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutRes);
 
-        views.setOnClickPendingIntent(R.id.tuned_info_container, createBroadcastPendingIntent(context, providerClass, ACTION_OPEN_APP, 10 + style * 10));
-        views.setOnClickPendingIntent(R.id.tuned_btn_play_pause, createBroadcastPendingIntent(context, providerClass, ACTION_PLAY_PAUSE, 12 + style * 10));
-        views.setOnClickPendingIntent(R.id.tuned_btn_next, createBroadcastPendingIntent(context, providerClass, ACTION_NEXT, 13 + style * 10));
+        views.setOnClickPendingIntent(R.id.tuned_info_container, createBroadcastPendingIntent(context, providerClass, ACTION_OPEN_APP, appWidgetId, 10 + style * 10));
+        views.setOnClickPendingIntent(R.id.tuned_btn_play_pause, createBroadcastPendingIntent(context, providerClass, ACTION_PLAY_PAUSE, appWidgetId, 12 + style * 10));
+        views.setOnClickPendingIntent(R.id.tuned_btn_next, createBroadcastPendingIntent(context, providerClass, ACTION_NEXT, appWidgetId, 13 + style * 10));
 
         views.setTextViewText(R.id.tuned_title, MediaState.title);
         views.setTextColor(R.id.tuned_title, style == AppPrefs.STYLE_VINYL_DISC ? accent : 0xFFFFFFFF);
@@ -120,12 +129,14 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
                 MediaState.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play
         );
 
+        Bitmap widgetGlassBg = buildPerWidgetGlassBackground(context, appWidgetId, style, accent);
+
         if (style == AppPrefs.STYLE_MINIMAL_PILL) {
-            views.setImageViewBitmap(R.id.tuned_blurred_bg, MediaState.blurredPillBgBitmap);
+            views.setImageViewBitmap(R.id.tuned_blurred_bg, widgetGlassBg);
             views.setImageViewBitmap(R.id.tuned_disc_art, MediaState.discBitmap);
         } else {
-            views.setOnClickPendingIntent(R.id.tuned_btn_prev, createBroadcastPendingIntent(context, providerClass, ACTION_PREV, 11 + style * 10));
-            views.setImageViewBitmap(R.id.tuned_blurred_bg, MediaState.blurredBgBitmap);
+            views.setOnClickPendingIntent(R.id.tuned_btn_prev, createBroadcastPendingIntent(context, providerClass, ACTION_PREV, appWidgetId, 11 + style * 10));
+            views.setImageViewBitmap(R.id.tuned_blurred_bg, widgetGlassBg);
 
             long livePos = MediaState.getLivePositionMs();
             views.setTextViewText(R.id.tuned_elapsed, MediaState.formatTime(livePos));
@@ -147,17 +158,49 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         manager.updateAppWidget(appWidgetId, views);
     }
 
+    private static Bitmap buildPerWidgetGlassBackground(Context context, int appWidgetId, int style, int accent) {
+        int[] bounds = AppPrefs.getWidgetBounds(context, appWidgetId);
+        if (AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
+                && bounds != null
+                && MediaState.wallpaperBitmap != null
+                && !MediaState.wallpaperBitmap.isRecycled()) {
+            DisplayMetrics dm = context.getResources().getDisplayMetrics();
+            int outH = style == AppPrefs.STYLE_MINIMAL_PILL ? 150 : 220;
+            float corner = style == AppPrefs.STYLE_MINIMAL_PILL ? 75f : 44f;
+            return ArtworkProcessor.createLiquidGlassCardBitmap(
+                    MediaState.wallpaperBitmap,
+                    640,
+                    outH,
+                    corner,
+                    accent,
+                    AppPrefs.getBlurRadius(context),
+                    AppPrefs.getGlassRefraction(context),
+                    AppPrefs.getGlassDispersion(context),
+                    AppPrefs.getGlassTint(context),
+                    AppPrefs.getGlassMaterial(context),
+                    AppPrefs.getWallpaperOffsetX(context),
+                    AppPrefs.getWallpaperOffsetY(context),
+                    bounds,
+                    dm.widthPixels,
+                    dm.heightPixels
+            );
+        }
+        return style == AppPrefs.STYLE_MINIMAL_PILL ? MediaState.blurredPillBgBitmap : MediaState.blurredBgBitmap;
+    }
+
     private static PendingIntent createBroadcastPendingIntent(
             Context context,
             Class<?> providerClass,
             String action,
+            int appWidgetId,
             int requestCode
     ) {
         Intent intent = new Intent(context, providerClass);
         intent.setAction(action);
+        intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
         return PendingIntent.getBroadcast(
                 context,
-                requestCode,
+                appWidgetId * 100 + requestCode,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
