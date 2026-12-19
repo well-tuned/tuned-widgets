@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
         );
 
         openAppBtn.setOnClickListener(v -> MediaNotificationListener.openTargetApp(this));
+        findViewById(R.id.btn_check_update).setOnClickListener(v -> AppUpdater.checkForUpdates(this));
     }
 
     private void pinWidget(Class<?> providerClass, String label) {
