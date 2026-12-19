@@ -166,9 +166,29 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
             int outH = style == AppPrefs.STYLE_MINIMAL_PILL ? 150 : 220;
             float corner = style == AppPrefs.STYLE_MINIMAL_PILL ? 75f : 44f;
             int[] autoBounds = AppPrefs.getStyleBounds(context, style);
+            int[] cardBounds = null;
+            if (autoBounds != null && autoBounds.length == 4) {
+                int pad4 = Math.round(4f * dm.density);
+                int left = autoBounds[0] + pad4;
+                int top = autoBounds[1] + pad4;
+                int right = autoBounds[2] - pad4;
+                int bottom = autoBounds[3] - pad4;
+                if (style == AppPrefs.STYLE_VINYL_DISC) {
+                    // Vinyl Disc's glass card starts at marginStart=46dp and has height=88dp centered vertically!
+                    left += Math.round(46f * dm.density);
+                    int cardH = Math.round(88f * dm.density);
+                    int centerY = (top + bottom) / 2;
+                    top = centerY - cardH / 2;
+                    bottom = centerY + cardH / 2;
+                }
+                cardBounds = new int[]{left, top, right, bottom};
+            }
             int swipeX = MediaState.liveSwipeX >= 0f
                     ? Math.round(MediaState.liveSwipeX * 100f)
-                    : AppPrefs.getWallpaperOffsetX(context);
+                    : 50;
+            int swipeY = MediaState.liveSwipeY >= 0f
+                    ? Math.round(MediaState.liveSwipeY * 100f)
+                    : 50;
             return ArtworkProcessor.createLiquidGlassCardBitmap(
                     MediaState.wallpaperBitmap,
                     640,
@@ -181,8 +201,8 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
                     AppPrefs.getGlassTint(context),
                     AppPrefs.getGlassMaterial(context),
                     swipeX,
-                    AppPrefs.getWallpaperOffsetY(context),
-                    autoBounds,
+                    swipeY,
+                    cardBounds,
                     dm.widthPixels,
                     dm.heightPixels
             );

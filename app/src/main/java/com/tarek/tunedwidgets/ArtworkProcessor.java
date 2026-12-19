@@ -261,16 +261,18 @@ public final class ArtworkProcessor {
         int cropX, cropY, cropW, cropH;
 
         if (screenW > 0 && screenH > 0) {
-            // Compute the visible wallpaper rectangle exactly like Android's WallpaperManager CENTER_CROP.
+            // Compute the visible wallpaper rectangle matching TunedLiveWallpaperService's exact xOffset/yOffset!
             float screenAspect = (float) screenW / (float) screenH;
             float wpAspect = (float) srcW / (float) srcH;
             int visX = 0, visY = 0, visW = srcW, visH = srcH;
             if (wpAspect > screenAspect) {
                 visW = Math.max(10, Math.round(srcH * screenAspect));
-                visX = (srcW - visW) / 2;
+                int maxVisX = Math.max(0, srcW - visW);
+                visX = Math.round(maxVisX * (Math.max(0, Math.min(100, offsetXPercent)) / 100f));
             } else {
                 visH = Math.max(10, Math.round(srcW / screenAspect));
-                visY = (srcH - visH) / 2;
+                int maxVisY = Math.max(0, srcH - visH);
+                visY = Math.round(maxVisY * (Math.max(0, Math.min(100, offsetYPercent)) / 100f));
             }
 
             if (screenBounds != null && screenBounds.length == 4) {
