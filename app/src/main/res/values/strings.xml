@@ -28,9 +28,9 @@
     <string name="widget_calendar_square_name">Calendar — Month Square (Sat)</string>
     <string name="widget_calendar_square_desc">Compact 2x2 month calendar starting on Saturday in Liquid Glass</string>
     <string name="widget_glass_clock_h_name">Time — Glass Digits (Horizontal)</string>
-    <string name="widget_glass_clock_h_desc">Liquid Glass digital clock with a live swipe-aligned backdrop</string>
+    <string name="widget_glass_clock_h_desc">Frameless optical Liquid Glass clock digits</string>
     <string name="widget_glass_clock_v_name">Time — Glass Digits (Vertical)</string>
-    <string name="widget_glass_clock_v_desc">Stacked Liquid Glass clock with a live swipe-aligned backdrop</string>
+    <string name="widget_glass_clock_v_desc">Frameless stacked optical Liquid Glass clock digits</string>
 
     <string name="accessibility_service_desc">Reads the exact screen position of Tuned Widgets cards on your home screen so Liquid Glass aligns pixel-perfectly with your wallpaper.</string>
 </resources>

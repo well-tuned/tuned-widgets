@@ -71,6 +71,12 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
+        <receiver android:name=".WidgetUpgradeReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".WallpaperChangedReceiver"
             android:permission="com.tarek.tunedwallpaper.SYNC"

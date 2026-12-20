@@ -89,9 +89,10 @@ public final class MediaState {
         int desiredAccent = desiredMode == AppPrefs.ACCENT_AUTO ? extractedAccentColor : desiredMode;
         accentColor = desiredAccent;
 
+        boolean loadedWallpaper = false;
         if (backdrop == AppPrefs.BACKDROP_LIQUID_GLASS
                 && (wallpaperBitmap == null || wallpaperBitmap.isRecycled())) {
-            loadWallpaperFromProvider(context);
+            loadedWallpaper = loadWallpaperFromProvider(context);
         }
 
         int currentMinute = Calendar.getInstance().get(Calendar.MINUTE);
@@ -99,7 +100,7 @@ public final class MediaState {
         int hClockSpacing = AppPrefs.getHClockSpacing(context);
         int vClockSize = AppPrefs.getVClockSize(context);
         int vClockGap = AppPrefs.getVClockGap(context);
-        if (blurredBgBitmap != null && !blurredBgBitmap.isRecycled()
+        if (!loadedWallpaper && blurredBgBitmap != null && !blurredBgBitmap.isRecycled()
                 && discBitmap != null && !discBitmap.isRecycled()
                 && squareArtBitmap != null && !squareArtBitmap.isRecycled()
                 && blurredPillBgBitmap != null && !blurredPillBgBitmap.isRecycled()
@@ -165,10 +166,8 @@ public final class MediaState {
      */
     public static Bitmap buildWidgetGlassBackground(Context context, int style, int outW, int outH, float corner) {
         ensureBitmaps(context);
-        if (AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS && SwipeGlass.draws(style)) {
-            // The companion live wallpaper draws this panel in real time during launcher swipes.
-            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
-        }
+        // Always render this widget's own backdrop. Merely detecting the companion
+        // wallpaper does not prove that it will paint a replacement glass panel.
         if (AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
                 && wallpaperBitmap != null
                 && !wallpaperBitmap.isRecycled()) {
@@ -230,14 +229,18 @@ public final class MediaState {
     }
 
     /**
-     * Render only the clock glyphs. The shared panel handles live wallpaper refraction.
-     * Never bake a static wallpaper crop into the foreground during launcher swipes.
+     * Render glass into the actual digit outlines, not a rectangular background.
+     * Use the same wallpaper crop and optics settings as the other local widgets.
      */
     public static Bitmap buildGlassClockBitmap(Context context, int style, int outW, int outH, String[] lines) {
         ensureBitmaps(context);
-        boolean isVertical = lines != null && lines.length > 1;
+        boolean isVertical = style == TunedGlassWidgets.CLOCK_GLASS_VERTICAL;
+        Bitmap photo = AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS ? wallpaperBitmap : null;
+        if (photo != null && photo.isRecycled()) photo = null;
+        DisplayMetrics dm = context.getResources().getDisplayMetrics();
+        int[] bounds = ClockGlassBounds.fitCenter(AppPrefs.getStyleBounds(context, style + 100), outW, outH);
         return ArtworkProcessor.createLiquidGlassClockBitmap(
-                null,
+                photo,
                 outW,
                 outH,
                 lines,
@@ -247,11 +250,11 @@ public final class MediaState {
                 AppPrefs.getGlassTint(context),
                 AppPrefs.getGlassMaterial(context),
                 accentColor,
-                null,
-                0,
-                0,
-                AppPrefs.getWallpaperOffsetX(context),
-                AppPrefs.getWallpaperOffsetY(context),
+                bounds,
+                dm.widthPixels,
+                dm.heightPixels,
+                bounds != null ? 50 : AppPrefs.getWallpaperOffsetX(context),
+                bounds != null ? 50 : AppPrefs.getWallpaperOffsetY(context),
                 isVertical ? AppPrefs.getVClockFont(context) : AppPrefs.VCLOCK_FONT_SANS_BLACK,
                 isVertical ? AppPrefs.getVClockStyle(context) : AppPrefs.VCLOCK_STYLE_GLASS,
                 isVertical ? AppPrefs.getVClockSize(context) : AppPrefs.getHClockSize(context),
@@ -310,7 +313,7 @@ public final class MediaState {
         }
 
         Calendar now = Calendar.getInstance();
-        Bitmap clockWallpaper = null;
+        Bitmap clockWallpaper = hasWallpaper ? wallpaperBitmap : null;
         int hClockSize = AppPrefs.getHClockSize(context);
         int hClockSpacing = AppPrefs.getHClockSpacing(context);
         int vClockSize = AppPrefs.getVClockSize(context);

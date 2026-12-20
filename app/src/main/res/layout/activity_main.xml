@@ -181,7 +181,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:layout_marginBottom="10dp"
-                android:text="Live system clocks framed in optical Liquid Glass"
+                android:text="Frameless optical Liquid Glass digits"
                 android:textColor="#78FFFFFF"
                 android:textSize="12sp" />
 
