@@ -35,6 +35,7 @@ final class SwipeGlass {
     private static volatile Context appContext;
     private static int currentPage = -1, pageCount = 0;
     private static int lastHash = 0;
+    private static boolean resyncRequired;
     private static long sequence = SystemClock.elapsedRealtimeNanos(), lastSentAt = 0;
     private static volatile boolean enabled;
     private static Runnable timeout;
@@ -66,6 +67,10 @@ final class SwipeGlass {
     }
 
     static boolean draws(int style) { return enabled && accepted.contains(style); }
+    static boolean hasLivePanels() { return enabled && !accepted.isEmpty(); }
+
+    // Called on the main thread when the launcher settles, including after a missed ACK.
+    static void requestResync() { resyncRequired = true; }
 
     private static boolean eligible(Context context) {
         android.app.WallpaperInfo info = WallpaperManager.getInstance(context).getWallpaperInfo();
@@ -82,11 +87,13 @@ final class SwipeGlass {
         currentPage = page;
         pageCount = Math.max(1, count);
         Map<Integer, Integer> previous = new HashMap<>(pages);
-        pages.entrySet().removeIf(entry -> entry.getValue() > count
-                || (entry.getValue() == page && !visible.containsKey(entry.getKey())));
-        for (int style : visible.keySet()) pages.put(style, page);
+        // A HyperOS page can temporarily report no children during its transition.
+        // Keep previously located panels until an actual AppWidget deletion or page-count change.
+        SwipePageRegistry.discover(pages, page, pageCount, visible.keySet());
         if (!live) accepted = new HashSet<>();
-        publish(context, changed || !previous.equals(pages));
+        boolean force = resyncRequired;
+        resyncRequired = false;
+        publish(context, force || changed || !previous.equals(pages));
         return changed || !previous.equals(pages);
     }
 

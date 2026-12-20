@@ -33,8 +33,17 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
     }
 
     private boolean moving;
+    private int offsetPage = 1, offsetPageCount = 1;
+
+    static void wallpaperPosition(int page, int count) {
+        if (active != null && page >= 1 && page <= count && count > 1) {
+            active.offsetPage = page;
+            active.offsetPageCount = count;
+        }
+    }
     private final Runnable resumeScanning = () -> {
         moving = false;
+        SwipeGlass.requestResync();
         scanHome();
     };
 
@@ -42,13 +51,28 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         if (active == null) return;
         active.moving = true;
         active.handler.removeCallbacks(active.resumeScanning);
-        active.handler.postDelayed(active.resumeScanning, 8000);
+        // The wallpaper/launcher can drop ACTION_UP or pause offset notifications.
+        // Treat a short silence as a settled swipe, never freeze alignment for 8 seconds.
+        active.handler.postDelayed(active.resumeScanning, 350);
+    }
+
+    static void whileLocalSwipe() {
+        if (active == null) return;
+        // With a legacy wallpaper / rejected live renderer, retain the old local
+        // alignment path rather than suppressing accessibility until a GLASS_READY.
+        active.moving = false;
+        active.handler.removeCallbacks(active.resumeScanning);
+        if (!active.scheduled) {
+            active.scheduled = true;
+            active.handler.postDelayed(active.scan, 130);
+        }
     }
 
     static void afterSwipe() {
         if (active == null) return;
         active.handler.removeCallbacks(active.resumeScanning);
         active.moving = false;
+        SwipeGlass.requestResync();
         active.handler.removeCallbacks(active.settled);
         active.handler.postDelayed(active.settled, 100);
         active.handler.removeCallbacks(active.recheck);
@@ -134,8 +158,8 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
 
         java.util.regex.Matcher position = PAGE.matcher(lastPage);
         boolean hasPager = position.find();
-        boolean changed = SwipeGlass.sync(this, hasPager ? Integer.parseInt(position.group(1)) : 1,
-                hasPager ? Integer.parseInt(position.group(2)) : 1, visible);
+        boolean changed = SwipeGlass.sync(this, hasPager ? Math.max(1, Integer.parseInt(position.group(1))) : offsetPage,
+                hasPager ? Math.max(1, Integer.parseInt(position.group(2))) : offsetPageCount, visible);
         if (changed || foundCount[0] > 0 || pageChanged) {
             if (pageChanged) {
                 handler.removeCallbacks(settled);
