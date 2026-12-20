@@ -18,3 +18,5 @@ Do not replace or regenerate the shared key. GitHub does not expose the plaintex
 
 ## Migration from the legacy debug-signed apps
 Android rejects an in-place update signed by a different certificate. Users of the legacy builds must back up settings if available, uninstall **both** old apps, then install **both** new shared-key APKs and re-enable the live wallpaper, notification access, accessibility alignment and widgets as needed. A mixed old/new pair cannot share the signature-protected SYNC permission. Do not relax that protection to work around signing.
+
+For transient Maven dependency service failures, manually dispatch Signed Android release with `sdk_only=true`. The pure-SDK build uses the same pinned Android SDK, compiles all source/resources, signs with the shared secrets, and goes through the identical fingerprint/package verification. It fails if the app adds external dependencies.

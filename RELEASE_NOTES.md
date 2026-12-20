@@ -1,15 +1,10 @@
-# Tuned Widgets 1.21.1
+# Tuned Widgets 1.22.0
+Version code 26. Android 8.0+; optical live wallpaper rendering requires Android 13+.
 
-Version code: 25. Android 8.0+ (API 26), target API 35.
+- Added Vinyl Bar: a 4-column x 1-row compact spinning album disc player with previous/next controls, disc tap Play/Pause, and live progress.
+- Frameless horizontal and vertical Liquid Glass clocks: the digits themselves refract the wallpaper, without a card behind them. Existing font, size and spacing controls remain.
+- Version 2 signature-protected wallpaper protocol transmits the real glyph alpha mask and widget bounds; a compatible photo-mode Wallpaper Manager draws the optical shapes during launcher swipes.
+- Local widget bitmaps remain active when the renderer is unavailable, including older Android versions, static/video wallpapers, or when accessibility bounds are unavailable.
+- Uses the existing shared release certificate and supports in-place upgrades from 1.21.1.
 
-## Changes
-- Horizontal and vertical Glass Digits clocks now use the shared live wallpaper panel, with the digits as an independent foreground. Existing clock font, style, size and spacing preferences remain available. The clocks now use a glass card instead of a frameless wallpaper crop.
-- Vinyl playback is driven by a monotonic animation clock and a cached disc bitmap, with a 50 ms target frame interval. Progress is synchronized to the media session position, timestamp and playback speed; the vinyl and wide player receive partial updates, without rebuilding the glass backdrop for every frame.
-- Added Week Progress and Day Progress, using the shared glass renderer and minute scheduler. Week boundaries follow the phone's locale.
-- Media-only callbacks no longer refresh every clock/calendar widget.
-
-## Verification
-Resources linked with Android SDK 35 AAPT2, Java sources compiled against SDK 35, and D8 produced an APK with package `com.tarek.tunedwidgets`, version code 25 and version name 1.21.1. The Gradle build could not resolve Android Gradle Plugin in the build environment, so the verification APK was assembled from the same sources with those SDK tools. A device/launcher test is still required (particularly HyperOS swipes, media animation, pause/resume and a track seek).
-
-## Signing migration
-The new permanent release key is shared with Tuned Wallpaper Manager. See RELEASE_SIGNING.md for the enforced fingerprint, secure CI and required migration from legacy debug-signed builds.
+Install together with Tuned Wallpaper Manager 1.10.0 for live photo mode. Device/launcher verification (especially HyperOS swipe and animation timing) remains recommended.

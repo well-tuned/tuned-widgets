@@ -10,8 +10,8 @@ android {
         applicationId = "com.tarek.tunedwidgets"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.21.1"
+        versionCode = 26
+        versionName = "1.22.0"
     }
 
     // Release signing is deliberately independent from machine-local Android debug keys.

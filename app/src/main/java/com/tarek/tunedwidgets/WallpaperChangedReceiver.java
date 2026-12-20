@@ -15,6 +15,10 @@ public class WallpaperChangedReceiver extends BroadcastReceiver {
             return;
         }
         String action = intent.getAction();
+        if (SwipeGlass.ACTION_READY.equals(action)) {
+            SwipeGlass.onReady(context, intent);
+            return;
+        }
         boolean changed = ACTION_WALLPAPER_CHANGED.equals(action);
         if (!changed && (!ACTION_WALLPAPER_OFFSET.equals(action)
                 || AppPrefs.getBackdropMode(context) != AppPrefs.BACKDROP_LIQUID_GLASS)) return;

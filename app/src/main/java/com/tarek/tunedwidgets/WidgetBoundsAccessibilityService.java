@@ -116,6 +116,13 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int screenW = dm.widthPixels;
         int screenH = dm.heightPixels;
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowManager wm = getSystemService(android.view.WindowManager.class);
+            if (wm != null) {
+                Rect display = wm.getMaximumWindowMetrics().getBounds();
+                screenW = display.width(); screenH = display.height();
+            }
+        }
         int[] foundCount = new int[]{0};
 
         try {
@@ -126,8 +133,9 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         }
 
         java.util.regex.Matcher position = PAGE.matcher(lastPage);
-        boolean changed = position.find() && SwipeGlass.sync(this, Integer.parseInt(position.group(1)),
-                Integer.parseInt(position.group(2)), visible);
+        boolean hasPager = position.find();
+        boolean changed = SwipeGlass.sync(this, hasPager ? Integer.parseInt(position.group(1)) : 1,
+                hasPager ? Integer.parseInt(position.group(2)) : 1, visible);
         if (changed || foundCount[0] > 0 || pageChanged) {
             if (pageChanged) {
                 handler.removeCallbacks(settled);
@@ -173,8 +181,8 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
             java.util.regex.Matcher marker = GLASS.matcher(desc);
             Rect bounds = new Rect();
             node.getBoundsInScreen(bounds);
-            if (marker.find() && bounds.left > 0 && bounds.right < screenW && bounds.top >= 0
-                    && bounds.bottom <= screenH && bounds.height() > 60) {
+            if (marker.find() && bounds.left >= 0 && bounds.right <= screenW && bounds.top >= 0
+                    && bounds.bottom <= screenH && bounds.height() > Math.round(24 * getResources().getDisplayMetrics().density)) {
                 int style = Integer.parseInt(marker.group(1));
                 if (root) {
                     int pad = Math.round(4 * getResources().getDisplayMetrics().density);

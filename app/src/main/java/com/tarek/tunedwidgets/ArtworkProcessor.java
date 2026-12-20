@@ -830,6 +830,23 @@ public final class ArtworkProcessor {
             int hSizePercent,
             int hSpacingPercent
     ) {
+        return renderGlassClock(wallpaper, outW, outH, lines, blurRadius, refractionPercent,
+                dispersionPercent, tintPercent, materialMode, accentColor, screenBounds, screenW,
+                screenH, offsetXPercent, offsetYPercent, fontIndex, visualStyle, hSizePercent,
+                hSpacingPercent, false);
+    }
+
+    public static Bitmap createGlassClockMaskBitmap(int outW, int outH, String[] lines,
+            int fontIndex, int visualStyle, int size, int spacing) {
+        return renderGlassClock(null, outW, outH, lines, 0, 0, 0, 0, 0, 0,
+                null, 0, 0, 50, 50, fontIndex, visualStyle, size, spacing, true);
+    }
+
+    private static Bitmap renderGlassClock(Bitmap wallpaper, int outW, int outH, String[] lines,
+            int blurRadius, int refractionPercent, int dispersionPercent, int tintPercent,
+            int materialMode, int accentColor, int[] screenBounds, int screenW, int screenH,
+            float offsetXPercent, float offsetYPercent, int fontIndex, int visualStyle,
+            int hSizePercent, int hSpacingPercent, boolean maskOnly) {
         // Render both vertical and horizontal glass clocks at full resolution for crisp, separated edges.
         boolean isVertical = lines.length > 1;
         int optW = isVertical ? Math.max(240, outW) : Math.max(320, outW);
@@ -912,6 +929,13 @@ public final class ArtworkProcessor {
             if (lines[i] != null) {
                 maskCanvas.drawText(lines[i], lineX[i], lineY[i], textPaint);
             }
+        }
+
+        if (maskOnly) {
+            if (optW == outW && optH == outH) return maskBmp;
+            Bitmap scaled = Bitmap.createScaledBitmap(maskBmp, outW, outH, true);
+            if (scaled != maskBmp) maskBmp.recycle();
+            return scaled;
         }
 
         // Fast path for non-refractive clean styles (Frosted Light / Accent Glow).
