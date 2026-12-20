@@ -53,8 +53,7 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         switch (intent.getAction()) {
             case ACTION_PLAY_PAUSE:
                 MediaNotificationListener.togglePlayPause(context);
-                MediaState.isPlaying = !MediaState.isPlaying;
-                refreshAllWidgets(context);
+                // Let the actual MediaSession playback callback confirm pause/resume.
                 break;
             case ACTION_NEXT:
                 MediaNotificationListener.skipToNext(context);
@@ -70,36 +69,47 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    /**
-     * Lightweight partial update that ONLY spins the vinyl disc & updates elapsed/progress
-     * without re-rendering the entire Liquid Glass card backdrop!
-     */
-    public static void refreshVinylSpinOnly(Context context) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        if (manager == null) {
-            return;
-        }
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, VinylDiscWidgetProvider.class));
-        if (ids == null || ids.length == 0) {
-            return;
-        }
-        MediaState.ensureBitmaps(context);
-        int accent = MediaState.accentColor;
-        int barStyle = AppPrefs.getMusicBarStyle(context);
-        Bitmap vinyl = MediaState.createSpinningVinylBitmap(context);
-        Bitmap bar = ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent, barStyle);
-        String elapsed = MediaState.formatTime(MediaState.getLivePositionMs());
+    private static String lastElapsed = "";
 
-        for (int id : ids) {
-            RemoteViews partial = new RemoteViews(context.getPackageName(), R.layout.widget_tuned_music);
-            partial.setImageViewBitmap(R.id.tuned_disc_art, vinyl);
-            partial.setImageViewBitmap(R.id.tuned_progress_img, bar);
-            partial.setTextViewText(R.id.tuned_elapsed, elapsed);
-            manager.partiallyUpdateAppWidget(id, partial);
-        }
+    /**
+     * Partial animation frames only: no wallpaper rendering, metadata or full widget rebinding.
+     * Both visible progress bars use the same monotonic playback position.
+     */
+    public static boolean refreshPlaybackFrame(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        if (manager == null) return false;
+        int[] vinylIds = manager.getAppWidgetIds(new ComponentName(context, VinylDiscWidgetProvider.class));
+        int[] wideIds = manager.getAppWidgetIds(new ComponentName(context, WideGlassWidgetProvider.class));
+        if (vinylIds.length == 0 && wideIds.length == 0) return false;
+
+        Bitmap vinyl = vinylIds.length == 0 ? null : MediaState.createSpinningVinylBitmap(context);
+        Bitmap bar = ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(),
+                MediaState.accentColor, AppPrefs.getMusicBarStyle(context));
+        String elapsed = MediaState.formatTime(MediaState.getLivePositionMs());
+        boolean changedSecond = !elapsed.equals(lastElapsed);
+        lastElapsed = elapsed;
+        updateFrame(context, manager, vinylIds, R.layout.widget_tuned_music, vinyl, bar, elapsed, changedSecond);
+        updateFrame(context, manager, wideIds, R.layout.widget_wide_glass, null, bar, elapsed, changedSecond);
+        return true;
+    }
+
+    private static void updateFrame(Context context, AppWidgetManager manager, int[] ids,
+                                    int layout, Bitmap vinyl, Bitmap bar, String elapsed,
+                                    boolean changedSecond) {
+        if (ids.length == 0) return;
+        RemoteViews partial = new RemoteViews(context.getPackageName(), layout);
+        if (vinyl != null) partial.setImageViewBitmap(R.id.tuned_disc_art, vinyl);
+        partial.setImageViewBitmap(R.id.tuned_progress_img, bar);
+        if (changedSecond) partial.setTextViewText(R.id.tuned_elapsed, elapsed);
+        manager.partiallyUpdateAppWidget(ids, partial);
     }
 
     public static void refreshAllWidgets(Context context) {
+        refreshMusicWidgets(context);
+        TunedGlassWidgets.refreshAllTimeAndCalendarWidgets(context);
+    }
+
+    static void refreshMusicWidgets(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (manager == null) {
             return;
@@ -111,7 +121,6 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
                 updateWidgetForStyle(context, manager, id, style, providerClass);
             }
         }
-        TunedGlassWidgets.refreshAllTimeAndCalendarWidgets(context);
     }
 
     private static int styleForProvider(Class<?> cls) {

@@ -29,6 +29,8 @@ public final class TunedGlassWidgets {
     static final int CALENDAR_SQUARE = 12;
     static final int CLOCK_GLASS_HORIZONTAL = 13;
     static final int CLOCK_GLASS_VERTICAL = 14;
+    static final int WEEK_PROGRESS = 15;
+    static final int DAY_PROGRESS = 16;
 
     private TunedGlassWidgets() {
     }
@@ -41,6 +43,8 @@ public final class TunedGlassWidgets {
         updateProvider(context, manager, YearWidgetProvider.class, YEAR);
         updateProvider(context, manager, MonthProgressWidgetProvider.class, MONTH_PROGRESS);
         updateProvider(context, manager, WorldWidgetProvider.class, WORLD);
+        updateProvider(context, manager, WeekProgressWidgetProvider.class, WEEK_PROGRESS);
+        updateProvider(context, manager, DayProgressWidgetProvider.class, DAY_PROGRESS);
         updateProvider(context, manager, DigitalClockWidgetProvider.class, AppPrefs.STYLE_DIGITAL_CLOCK);
         updateProvider(context, manager, AnalogClockWidgetProvider.class, AppPrefs.STYLE_ANALOG_CLOCK);
         updateProvider(context, manager, TimePillWidgetProvider.class, AppPrefs.STYLE_TIME_PILL);
@@ -50,6 +54,15 @@ public final class TunedGlassWidgets {
         updateProvider(context, manager, CalendarMonthWidgetProvider.class, AppPrefs.STYLE_CALENDAR_MONTH);
         updateProvider(context, manager, CalendarSquareWidgetProvider.class, CALENDAR_SQUARE);
         updateProvider(context, manager, CalendarWeekWidgetProvider.class, AppPrefs.STYLE_CALENDAR_WEEK);
+    }
+
+    static void refreshMinuteWidgets(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        if (manager == null) return;
+        updateProvider(context, manager, GlassClockHorizontalWidgetProvider.class, CLOCK_GLASS_HORIZONTAL);
+        updateProvider(context, manager, GlassClockVerticalWidgetProvider.class, CLOCK_GLASS_VERTICAL);
+        updateProvider(context, manager, WeekProgressWidgetProvider.class, WEEK_PROGRESS);
+        updateProvider(context, manager, DayProgressWidgetProvider.class, DAY_PROGRESS);
     }
 
     private static void updateProvider(Context context, AppWidgetManager manager, Class<?> cls, int style) {
@@ -77,7 +90,9 @@ public final class TunedGlassWidgets {
         switch (style) {
             case WORLD:
             case YEAR:
-            case MONTH_PROGRESS: {
+            case MONTH_PROGRESS:
+            case WEEK_PROGRESS:
+            case DAY_PROGRESS: {
                 views = new RemoteViews(context.getPackageName(), style == WORLD ? R.layout.widget_world : R.layout.widget_progress);
                 views.setImageViewBitmap(R.id.tuned_blurred_bg,
                         MediaState.buildWidgetGlassBackground(context, style, 320, 320, 68f));
@@ -89,7 +104,7 @@ public final class TunedGlassWidgets {
                 }
                 views.setTextViewText(R.id.detail_2, subtitle(style, now));
                 views.setOnClickPendingIntent(R.id.tuned_widget_root, createOpenIntent(context, providerClass,
-                        style == WORLD ? ACTION_OPEN_CLOCK : ACTION_OPEN_CALENDAR, appWidgetId, 30 + style));
+                        style == WORLD || style == DAY_PROGRESS ? ACTION_OPEN_CLOCK : ACTION_OPEN_CALENDAR, appWidgetId, 30 + style));
                 break;
             }
             case AppPrefs.STYLE_DIGITAL_CLOCK: {
@@ -189,7 +204,10 @@ public final class TunedGlassWidgets {
                 views = new RemoteViews(context.getPackageName(), R.layout.widget_glass_clock_horizontal);
                 String[] lines = getClockLines(context, now, false);
                 Bitmap digits = MediaState.buildGlassClockBitmap(context, style, 640, 240, lines);
-                views.setImageViewBitmap(R.id.tuned_blurred_bg, digits);
+                views.setImageViewBitmap(R.id.tuned_blurred_bg,
+                        MediaState.buildWidgetGlassBackground(context, style, 640, 240, 52f));
+                views.setImageViewBitmap(R.id.glass_clock_digits, digits);
+                views.setContentDescription(R.id.tuned_widget_root, "Clock " + String.join(":", lines));
                 views.setOnClickPendingIntent(
                         R.id.tuned_widget_root,
                         createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 28)
@@ -205,7 +223,10 @@ public final class TunedGlassWidgets {
                 int outW = 480;
                 int outH = Math.max(320, Math.min(760, Math.round(outW * ((float) hDp / (float) wDp))));
                 Bitmap digits = MediaState.buildGlassClockBitmap(context, style, outW, outH, lines);
-                views.setImageViewBitmap(R.id.tuned_blurred_bg, digits);
+                views.setImageViewBitmap(R.id.tuned_blurred_bg,
+                        MediaState.buildWidgetGlassBackground(context, style, outW, outH, 68f));
+                views.setImageViewBitmap(R.id.glass_clock_digits, digits);
+                views.setContentDescription(R.id.tuned_widget_root, "Clock " + String.join(":", lines));
                 views.setOnClickPendingIntent(
                         R.id.tuned_widget_root,
                         createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 29)
@@ -218,9 +239,7 @@ public final class TunedGlassWidgets {
 
         views.setContentDescription(R.id.tuned_blurred_bg, "Tuned Glass " + style);
         manager.updateAppWidget(appWidgetId, views);
-        if (style != CLOCK_GLASS_HORIZONTAL && style != CLOCK_GLASS_VERTICAL) {
-            SwipeGlass.track(appWidgetId, style);
-        }
+        SwipeGlass.track(appWidgetId, style);
     }
 
     public static void handleAction(Context context, Intent intent) {
@@ -342,17 +361,47 @@ public final class TunedGlassWidgets {
     }
 
     private static int progress(int style, Calendar now) {
+        if (style == DAY_PROGRESS || style == WEEK_PROGRESS) {
+            Calendar start = periodStart(style, now);
+            Calendar end = (Calendar) start.clone();
+            end.add(Calendar.DAY_OF_YEAR, style == DAY_PROGRESS ? 1 : 7);
+            long length = end.getTimeInMillis() - start.getTimeInMillis();
+            return (int) Math.max(0, Math.min(100,
+                    100L * (now.getTimeInMillis() - start.getTimeInMillis()) / Math.max(1L, length)));
+        }
         int field = period(style);
         return 100 * (now.get(field) - 1) / now.getActualMaximum(field);
     }
 
+    private static Calendar periodStart(int style, Calendar now) {
+        Calendar start = (Calendar) now.clone();
+        start.set(Calendar.HOUR_OF_DAY, 0);
+        start.set(Calendar.MINUTE, 0);
+        start.set(Calendar.SECOND, 0);
+        start.set(Calendar.MILLISECOND, 0);
+        if (style == WEEK_PROGRESS) {
+            int days = (start.get(Calendar.DAY_OF_WEEK) - start.getFirstDayOfWeek() + 7) % 7;
+            start.add(Calendar.DAY_OF_YEAR, -days);
+        }
+        return start;
+    }
+
     private static String periodTitle(int style, Calendar now) {
         if (style == WORLD) return "LONDON";
+        if (style == DAY_PROGRESS) return "TODAY";
+        if (style == WEEK_PROGRESS) return "THIS WEEK";
         return style == YEAR ? String.valueOf(now.get(Calendar.YEAR)) : getMonthUpper(now);
     }
 
     private static String subtitle(int style, Calendar now) {
         if (style == WORLD) return "NEW YORK";
+        if (style == DAY_PROGRESS || style == WEEK_PROGRESS) {
+            Calendar end = periodStart(style, now);
+            end.add(Calendar.DAY_OF_YEAR, style == DAY_PROGRESS ? 1 : 7);
+            long minutes = Math.max(0L, (end.getTimeInMillis() - now.getTimeInMillis() + 59999L) / 60000L);
+            if (style == DAY_PROGRESS) return (minutes / 60) + "h " + (minutes % 60) + "m left";
+            return (minutes / 1440) + "d " + ((minutes % 1440) / 60) + "h left";
+        }
         int field = period(style);
         return (now.getActualMaximum(field) - now.get(field) + 1) + " days left";
     }

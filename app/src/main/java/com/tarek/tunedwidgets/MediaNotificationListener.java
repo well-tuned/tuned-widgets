@@ -40,14 +40,15 @@ public class MediaNotificationListener extends NotificationListenerService {
         @Override
         public void onMetadataChanged(MediaMetadata metadata) {
             applyMetadata(metadata);
-            TunedMusicWidgetProvider.refreshAllWidgets(MediaNotificationListener.this);
+            TunedMusicWidgetProvider.refreshMusicWidgets(MediaNotificationListener.this);
             MainActivity.notifyStateChanged();
         }
 
         @Override
         public void onPlaybackStateChanged(PlaybackState state) {
             applyPlaybackState(state);
-            TunedMusicWidgetProvider.refreshAllWidgets(MediaNotificationListener.this);
+            wakeAnimation();
+            TunedMusicWidgetProvider.refreshMusicWidgets(MediaNotificationListener.this);
             MainActivity.notifyStateChanged();
         }
 
@@ -64,19 +65,30 @@ public class MediaNotificationListener extends NotificationListenerService {
         }
     };
 
+    private static final long FRAME_INTERVAL_MS = 50L; // 20 fps; RemoteViews host may throttle.
     private final Runnable tickRunnable = new Runnable() {
         @Override
         public void run() {
-            if (MediaState.isPlaying) {
-                MediaState.vinylAngle = (MediaState.vinylAngle + 1f) % 360f;
-                TunedMusicWidgetProvider.refreshVinylSpinOnly(MediaNotificationListener.this);
-                MainActivity.notifyStateChanged();
-                mainHandler.postDelayed(this, 250L);
-            } else {
-                mainHandler.postDelayed(this, 1000L);
+            long frameStart = SystemClock.uptimeMillis();
+            android.os.PowerManager power = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+            boolean interactive = power == null || power.isInteractive();
+            boolean animated = false;
+            if (interactive && MediaState.isPlaying) {
+                animated = TunedMusicWidgetProvider.refreshPlaybackFrame(MediaNotificationListener.this);
+                animated |= MainActivity.notifyMusicFrame();
             }
+            // A frame is generated from elapsed time, not a fixed angle increment. Frames can
+            // be skipped under load without jumping backwards or slowing the record down.
+            long delay = animated ? Math.max(8L, FRAME_INTERVAL_MS - (SystemClock.uptimeMillis() - frameStart))
+                    : 1000L;
+            mainHandler.postDelayed(this, delay);
         }
     };
+
+    private void wakeAnimation() {
+        mainHandler.removeCallbacks(tickRunnable);
+        mainHandler.post(tickRunnable);
+    }
 
     public static boolean isPermissionGranted(Context context) {
         String flat = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
@@ -201,6 +213,9 @@ public class MediaNotificationListener extends NotificationListenerService {
             sessionManager.removeOnActiveSessionsChangedListener(sessionsListener);
         }
         detachController();
+        MediaState.positionMs = MediaState.getLivePositionMs();
+        MediaState.lastUpdateElapsedMs = SystemClock.elapsedRealtime();
+        MediaState.setPlaying(false);
         instance = null;
     }
 
@@ -211,12 +226,20 @@ public class MediaNotificationListener extends NotificationListenerService {
             sessionManager.removeOnActiveSessionsChangedListener(sessionsListener);
         }
         detachController();
+        MediaState.positionMs = MediaState.getLivePositionMs();
+        MediaState.lastUpdateElapsedMs = SystemClock.elapsedRealtime();
+        MediaState.setPlaying(false);
         instance = null;
         super.onDestroy();
     }
 
     private void pickBestController(List<MediaController> controllers) {
         if (controllers == null || controllers.isEmpty()) {
+            detachController();
+            MediaState.positionMs = MediaState.getLivePositionMs();
+            MediaState.setPlaying(false);
+            TunedMusicWidgetProvider.refreshMusicWidgets(this);
+            MainActivity.notifyStateChanged();
             return;
         }
 
@@ -234,8 +257,10 @@ public class MediaNotificationListener extends NotificationListenerService {
             if (chosen == null) {
                 // Selected app currently has no active media session; keep widget idle/bound to it.
                 detachController();
+                MediaState.positionMs = MediaState.getLivePositionMs();
+                MediaState.setPlaying(false);
                 MediaState.activePackage = targetPkg;
-                TunedMusicWidgetProvider.refreshAllWidgets(this);
+                TunedMusicWidgetProvider.refreshMusicWidgets(this);
                 MainActivity.notifyStateChanged();
                 return;
             }
@@ -276,7 +301,7 @@ public class MediaNotificationListener extends NotificationListenerService {
         if (activeController != null && activeController.getSessionToken().equals(chosen.getSessionToken())) {
             applyMetadata(chosen.getMetadata());
             applyPlaybackState(chosen.getPlaybackState());
-            TunedMusicWidgetProvider.refreshAllWidgets(this);
+            TunedMusicWidgetProvider.refreshMusicWidgets(this);
             MainActivity.notifyStateChanged();
             return;
         }
@@ -287,7 +312,7 @@ public class MediaNotificationListener extends NotificationListenerService {
         activeController.registerCallback(controllerCallback, mainHandler);
         applyMetadata(chosen.getMetadata());
         applyPlaybackState(chosen.getPlaybackState());
-        TunedMusicWidgetProvider.refreshAllWidgets(this);
+        TunedMusicWidgetProvider.refreshMusicWidgets(this);
         MainActivity.notifyStateChanged();
     }
 
@@ -339,9 +364,7 @@ public class MediaNotificationListener extends NotificationListenerService {
         }
 
         long duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
-        if (duration > 0L) {
-            MediaState.durationMs = duration;
-        }
+        MediaState.durationMs = Math.max(0L, duration);
 
         Bitmap art = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
         if (art == null) {
@@ -357,12 +380,24 @@ public class MediaNotificationListener extends NotificationListenerService {
 
     private void applyPlaybackState(PlaybackState state) {
         if (state == null) {
+            MediaState.positionMs = MediaState.getLivePositionMs();
+            MediaState.lastUpdateElapsedMs = SystemClock.elapsedRealtime();
+            MediaState.setPlaying(false);
             return;
         }
-        MediaState.isPlaying = state.getState() == PlaybackState.STATE_PLAYING;
-        if (state.getPosition() >= 0L) {
-            MediaState.positionMs = state.getPosition();
-            MediaState.lastUpdateElapsedMs = SystemClock.elapsedRealtime();
+        long now = SystemClock.elapsedRealtime();
+        long anchor = state.getLastPositionUpdateTime();
+        long position = state.getPosition() >= 0L ? state.getPosition() : MediaState.getLivePositionMs();
+        boolean playing = state.getState() == PlaybackState.STATE_PLAYING;
+        float speed = state.getPlaybackSpeed();
+        // PlaybackState position refers to the controller's own elapsed-realtime timestamp.
+        // Preserve it to eliminate recurring progress jumps on callbacks.
+        if (playing && state.getPosition() >= 0L && anchor > 0L && anchor <= now) {
+            position += (long) ((now - anchor) * speed);
         }
+        MediaState.positionMs = Math.max(0L, position);
+        MediaState.lastUpdateElapsedMs = now;
+        MediaState.playbackSpeed = speed;
+        MediaState.setPlaying(playing);
     }
 }

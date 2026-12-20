@@ -53,9 +53,6 @@ final class SwipeGlass {
         int i = 0;
         if (live) for (Map.Entry<Integer, Integer> entry : pages.entrySet()) {
             int style = entry.getKey();
-            if (style == TunedGlassWidgets.CLOCK_GLASS_HORIZONTAL || style == TunedGlassWidgets.CLOCK_GLASS_VERTICAL) {
-                continue;
-            }
             int[] b = AppPrefs.getStyleBounds(context, style + 100);
             if (b == null) continue;
             data[i++] = entry.getValue();

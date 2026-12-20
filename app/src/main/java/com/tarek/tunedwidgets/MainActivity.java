@@ -61,6 +61,34 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean resumed;
+
+    public static boolean notifyMusicFrame() {
+        MainActivity activity = currentActivity.get();
+        if (activity == null || !activity.resumed || activity.sectionMusic.getVisibility() != View.VISIBLE) return false;
+        activity.updateMusicFrame();
+        return true;
+    }
+
+    private void updateMusicFrame() {
+        BitmapFrame.bind(previewVinyl, previewWide, AppPrefs.getMusicBarStyle(this));
+    }
+
+    private static final class BitmapFrame {
+        static void bind(View vinylRoot, View wideRoot, int barStyle) {
+            ImageView disc = vinylRoot.findViewById(R.id.tuned_disc_art);
+            disc.setRotation(MediaState.getVinylAngle());
+            android.graphics.Bitmap bar = ArtworkProcessor.createProgressBarBitmap(
+                    MediaState.getProgressFraction(), MediaState.accentColor, barStyle);
+            String elapsed = MediaState.formatTime(MediaState.getLivePositionMs());
+            for (View root : new View[]{vinylRoot, wideRoot}) {
+                ((ImageView) root.findViewById(R.id.tuned_progress_img)).setImageBitmap(bar);
+                TextView elapsedView = root.findViewById(R.id.tuned_elapsed);
+                if (!elapsed.contentEquals(elapsedView.getText())) elapsedView.setText(elapsed);
+            }
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -94,6 +122,8 @@ public class MainActivity extends Activity {
         previewGlassClockV = findViewById(R.id.preview_glass_clock_v);
         findViewById(R.id.btn_add_year).setOnClickListener(v -> pinWidget(YearWidgetProvider.class, "Year Progress"));
         findViewById(R.id.btn_add_month_progress).setOnClickListener(v -> pinWidget(MonthProgressWidgetProvider.class, "Month Progress"));
+        findViewById(R.id.btn_add_week_progress).setOnClickListener(v -> pinWidget(WeekProgressWidgetProvider.class, "Week Progress"));
+        findViewById(R.id.btn_add_day_progress).setOnClickListener(v -> pinWidget(DayProgressWidgetProvider.class, "Day Progress"));
         findViewById(R.id.btn_add_world).setOnClickListener(v -> pinWidget(WorldWidgetProvider.class, "London · New York"));
         previewCalToday = findViewById(R.id.preview_calendar_today);
         previewCalMonth = findViewById(R.id.preview_calendar_month);
@@ -688,10 +718,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         currentActivity = new WeakReference<>(this);
         MediaNotificationListener.requestRefresh(this);
         TunedMusicWidgetProvider.refreshAllWidgets(this);
         updateUI();
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        super.onPause();
     }
 
     @Override
@@ -726,7 +763,7 @@ public class MainActivity extends Activity {
         if (granted) {
             String source = MediaState.activePackage != null
                     ? "Music linked · " + AppPrefs.getAppDisplayLabel(this, MediaState.activePackage)
-                    : "iOS Liquid Glass ready · 15 widgets across 3 categories";
+                    : "iOS Liquid Glass ready · 17 widgets across 3 categories";
             statusText.setText(source);
             statusText.setTextColor(0xFFD6FFE0);
             grantPermissionBtn.setText("Notification Access Granted");
@@ -783,7 +820,8 @@ public class MainActivity extends Activity {
                 square.setImageBitmap(MediaState.squareArtBitmap);
             } else {
                 ImageView disc = root.findViewById(R.id.tuned_disc_art);
-                disc.setImageBitmap(MediaState.createSpinningVinylBitmap(this));
+                disc.setImageBitmap(MediaState.getVinylFrameSource());
+                disc.setRotation(MediaState.getVinylAngle());
             }
         }
     }
@@ -805,9 +843,11 @@ public class MainActivity extends Activity {
         ((TextView) previewTimePill.findViewById(R.id.clock_time)).setTextColor(accent);
         ((TextView) previewTimePill.findViewById(R.id.clock_zone)).setText(zone);
 
-        ((ImageView) previewGlassClockH.findViewById(R.id.tuned_blurred_bg))
+        ((ImageView) previewGlassClockH.findViewById(R.id.tuned_blurred_bg)).setImageBitmap(MediaState.blurredBgBitmap);
+        ((ImageView) previewGlassClockV.findViewById(R.id.tuned_blurred_bg)).setImageBitmap(MediaState.squareGlassBgBitmap);
+        ((ImageView) previewGlassClockH.findViewById(R.id.glass_clock_digits))
                 .setImageBitmap(MediaState.glassClockHorizontalBitmap);
-        ((ImageView) previewGlassClockV.findViewById(R.id.tuned_blurred_bg))
+        ((ImageView) previewGlassClockV.findViewById(R.id.glass_clock_digits))
                 .setImageBitmap(MediaState.glassClockVerticalBitmap);
     }
 
@@ -816,6 +856,8 @@ public class MainActivity extends Activity {
 
         TunedGlassWidgets.bindPreview(findViewById(R.id.preview_year), TunedGlassWidgets.YEAR, now);
         TunedGlassWidgets.bindPreview(findViewById(R.id.preview_month_progress), TunedGlassWidgets.MONTH_PROGRESS, now);
+        TunedGlassWidgets.bindPreview(findViewById(R.id.preview_week_progress), TunedGlassWidgets.WEEK_PROGRESS, now);
+        TunedGlassWidgets.bindPreview(findViewById(R.id.preview_day_progress), TunedGlassWidgets.DAY_PROGRESS, now);
         TunedGlassWidgets.bindPreview(findViewById(R.id.preview_world), TunedGlassWidgets.WORLD, now);
         ImageView todayBg = previewCalToday.findViewById(R.id.tuned_blurred_bg);
         todayBg.setImageBitmap(MediaState.squareGlassBgBitmap);
