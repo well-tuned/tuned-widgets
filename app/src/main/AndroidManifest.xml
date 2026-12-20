@@ -243,5 +243,49 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/world_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".CalendarSquareWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_calendar_square_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_square_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".GlassClockHorizontalWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_glass_clock_h_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="com.tarek.tunedwidgets.ACTION_GLASS_CLOCK_TICK" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/glass_clock_h_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".GlassClockVerticalWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_glass_clock_v_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/glass_clock_v_widget_info" />
+        </receiver>
     </application>
 </manifest>

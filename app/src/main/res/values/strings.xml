@@ -25,6 +25,12 @@
     <string name="widget_calendar_month_desc">Full month glass calendar grid with today highlight</string>
     <string name="widget_calendar_week_name">Calendar — Week Strip</string>
     <string name="widget_calendar_week_desc">Compact 7-day frosted glass calendar strip</string>
+    <string name="widget_calendar_square_name">Calendar — Month Square (Sat)</string>
+    <string name="widget_calendar_square_desc">Compact 2x2 month calendar starting on Saturday in Liquid Glass</string>
+    <string name="widget_glass_clock_h_name">Time — Glass Digits (Horizontal)</string>
+    <string name="widget_glass_clock_h_desc">Frameless Liquid Glass digital clock — the digits themselves are the glass</string>
+    <string name="widget_glass_clock_v_name">Time — Glass Digits (Vertical)</string>
+    <string name="widget_glass_clock_v_desc">Frameless stacked Liquid Glass clock digits for 2x2 tile</string>
 
     <string name="accessibility_service_desc">Reads the exact screen position of Tuned Widgets cards on your home screen so Liquid Glass aligns pixel-perfectly with your wallpaper.</string>
 </resources>

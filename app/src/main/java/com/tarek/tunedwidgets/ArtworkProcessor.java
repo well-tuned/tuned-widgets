@@ -646,12 +646,18 @@ public final class ArtworkProcessor {
      * Renders a pixel-crisp iOS-style full month calendar grid bitmap.
      */
     public static Bitmap createCalendarMonthGridBitmap(int width, int height, int accentColor) {
+        return createCalendarMonthGridBitmap(width, height, accentColor, Calendar.getInstance().getFirstDayOfWeek(), false);
+    }
+
+    /**
+     * Renders a pixel-crisp iOS-style full month calendar grid bitmap with configurable start day (e.g. Calendar.SATURDAY).
+     */
+    public static Bitmap createCalendarMonthGridBitmap(int width, int height, int accentColor, int firstDayOfWeek, boolean compact) {
         Bitmap output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
 
         Calendar now = Calendar.getInstance();
         int todayDay = now.get(Calendar.DAY_OF_MONTH);
-        int firstDayOfWeek = now.getFirstDayOfWeek(); // locale aware
 
         Calendar cal = (Calendar) now.clone();
         cal.set(Calendar.DAY_OF_MONTH, 1);
@@ -692,7 +698,9 @@ public final class ArtworkProcessor {
         // Day numerals
         Paint dayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         dayPaint.setTextAlign(Paint.Align.CENTER);
-        float dayTextSize = Math.min(colW * 0.42f, rowH * 0.54f);
+        float dayTextSize = compact
+                ? Math.min(colW * 0.50f, rowH * 0.62f)
+                : Math.min(colW * 0.42f, rowH * 0.54f);
         dayPaint.setTextSize(dayTextSize);
         Paint.FontMetrics dfm = dayPaint.getFontMetrics();
 
@@ -707,21 +715,309 @@ public final class ArtworkProcessor {
             float cy = headerH + row * rowH + rowH * 0.5f;
 
             if (d == todayDay) {
-                float r = Math.min(colW, rowH) * 0.43f;
+                float r = Math.min(colW, rowH) * (compact ? 0.46f : 0.43f);
                 canvas.drawCircle(cx, cy, r, todayPillPaint);
                 dayPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
                 dayPaint.setColor(isLightColor(accentColor) ? 0xFF0E1014 : 0xFFFFFFFF);
             } else {
                 int dow = ((firstDayOfWeek - 1 + col) % 7) + 1;
-                boolean isWeekend = (dow == Calendar.SATURDAY || dow == Calendar.SUNDAY);
-                dayPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL));
-                dayPaint.setColor(isWeekend ? 0x92FFFFFF : 0xEAFFFFFF);
+                boolean isWeekend = (dow == Calendar.FRIDAY || dow == Calendar.SATURDAY);
+                dayPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, compact ? Typeface.BOLD : Typeface.NORMAL));
+                dayPaint.setColor(isWeekend ? 0x9EFFFFFF : 0xEAFFFFFF);
             }
 
             canvas.drawText(String.valueOf(d), cx, cy - (dfm.ascent + dfm.descent) * 0.5f, dayPaint);
         }
 
         return output;
+    }
+
+    /**
+     * Produces a frameless iOS 26 style Liquid Glass digital clock where the digits themselves
+     * are the refractive glass surface — zero rectangular border or box behind them.
+     */
+    public static Bitmap createLiquidGlassClockBitmap(
+            Bitmap wallpaper,
+            int outW,
+            int outH,
+            String[] lines,
+            int blurRadius,
+            int refractionPercent,
+            int dispersionPercent,
+            int tintPercent,
+            int materialMode,
+            int accentColor,
+            int[] screenBounds,
+            int screenW,
+            int screenH,
+            float offsetXPercent,
+            float offsetYPercent
+    ) {
+        int optW = Math.max(160, outW / 2);
+        int optH = Math.max(100, outH / 2);
+
+        // 1. Render crisp bold digit alpha mask.
+        Bitmap maskBmp = Bitmap.createBitmap(optW, optH, Bitmap.Config.ARGB_8888);
+        Canvas maskCanvas = new Canvas(maskBmp);
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setColor(0xFFFFFFFF);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        Typeface heavy = Typeface.create("sans-serif-black", Typeface.NORMAL);
+        textPaint.setTypeface(heavy != null ? heavy : Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+
+        String longest = "";
+        for (String line : lines) {
+            if (line != null && line.length() > longest.length()) longest = line;
+        }
+        float maxW = optW * (lines.length == 1 ? 0.90f : 0.84f);
+        float maxLineH = (optH * (lines.length == 1 ? 0.78f : 0.44f));
+        float textSize = maxLineH * 1.15f;
+        textPaint.setTextSize(textSize);
+        textPaint.setLetterSpacing(lines.length == 1 ? -0.04f : -0.02f);
+        float measured = Math.max(1f, textPaint.measureText(longest));
+        if (measured > maxW) {
+            textSize *= (maxW / measured);
+            textPaint.setTextSize(textSize);
+        }
+        Paint.FontMetrics fm = textPaint.getFontMetrics();
+        float glyphH = -(fm.ascent + fm.descent);
+        if (lines.length == 1) {
+            float cy = optH * 0.5f + glyphH * 0.5f;
+            maskCanvas.drawText(lines[0], optW * 0.5f, cy, textPaint);
+        } else {
+            float lineGap = optH * 0.02f;
+            float blockH = textSize * 0.76f * lines.length + lineGap * (lines.length - 1);
+            float startY = (optH - blockH) * 0.5f;
+            for (int i = 0; i < lines.length; i++) {
+                float cy = startY + i * (textSize * 0.76f + lineGap) + textSize * 0.72f;
+                maskCanvas.drawText(lines[i], optW * 0.5f, cy, textPaint);
+            }
+        }
+
+        int[] maskPixels = new int[optW * optH];
+        maskBmp.getPixels(maskPixels, 0, optW, 0, 0, optW, optH);
+        maskBmp.recycle();
+
+        // 2. Smooth the alpha channel to compute inward surface normals & bevel depth for every glyph stroke.
+        float[] alpha = new float[optW * optH];
+        for (int i = 0; i < alpha.length; i++) {
+            alpha[i] = ((maskPixels[i] >>> 24) & 0xFF) / 255f;
+        }
+        float[] smooth = blurFloatField(alpha, optW, optH, Math.max(3, Math.min(8, Math.round(Math.min(optW, optH) * 0.032f))));
+
+        // 3. Prepare backdrop source pixels (either live aligned Tuned WallpaperManager or neutral optical sheen).
+        int[] srcPixels = new int[optW * optH];
+        boolean hasWp = wallpaper != null && !wallpaper.isRecycled();
+        if (hasWp) {
+            int srcW = wallpaper.getWidth();
+            int srcH = wallpaper.getHeight();
+            int cropX, cropY, cropW, cropH;
+            if (screenW > 0 && screenH > 0) {
+                float scale = Math.max((float) screenW / srcW, (float) screenH / srcH);
+                int visW = Math.round(screenW / scale);
+                int visH = Math.round(screenH / scale);
+                int visX = Math.round((srcW - visW) * offsetXPercent / 100f);
+                int visY = Math.round((srcH - visH) * offsetYPercent / 100f);
+                if (screenBounds != null && screenBounds.length == 4) {
+                    float sx = (float) visW / screenW;
+                    float sy = (float) visH / screenH;
+                    cropX = visX + Math.round(screenBounds[0] * sx);
+                    cropY = visY + Math.round(screenBounds[1] * sy);
+                    cropW = Math.max(10, Math.round((screenBounds[2] - screenBounds[0]) * sx));
+                    cropH = Math.max(10, Math.round((screenBounds[3] - screenBounds[1]) * sy));
+                } else {
+                    cropW = Math.max(10, Math.min(visW, Math.round(visW * (lines.length == 1 ? 0.88f : 0.48f))));
+                    cropH = Math.max(10, Math.min(visH, Math.round(cropW * ((float) optH / optW))));
+                    cropX = visX + Math.round((visW - cropW) * (offsetXPercent / 100f));
+                    cropY = visY + Math.round((visH - cropH) * (offsetYPercent / 100f));
+                }
+            } else {
+                cropW = Math.max(10, Math.min(srcW, Math.round(srcW * 0.85f)));
+                cropH = Math.max(10, Math.min(srcH, Math.round(cropW * ((float) optH / optW))));
+                cropX = Math.round((srcW - cropW) * (offsetXPercent / 100f));
+                cropY = Math.round((srcH - cropH) * (offsetYPercent / 100f));
+            }
+            cropX = Math.max(0, Math.min(srcW - 10, cropX));
+            cropY = Math.max(0, Math.min(srcH - 10, cropY));
+            cropW = Math.max(10, Math.min(srcW - cropX, cropW));
+            cropH = Math.max(10, Math.min(srcH - cropY, cropH));
+
+            Bitmap band = Bitmap.createBitmap(wallpaper, cropX, cropY, cropW, cropH);
+            Bitmap scaled = Bitmap.createScaledBitmap(band, optW, optH, true);
+            if (scaled == wallpaper) scaled = wallpaper.copy(Bitmap.Config.ARGB_8888, false);
+            if (band != wallpaper && band != scaled) band.recycle();
+
+            Bitmap blurred;
+            if (blurRadius <= 1) {
+                blurred = scaled;
+            } else {
+                float down = 1f + blurRadius / 6.5f;
+                int sw = Math.max(16, Math.round(optW / down));
+                int sh = Math.max(10, Math.round(optH / down));
+                int br = Math.max(1, Math.min(8, Math.round(blurRadius / 3f)));
+                Bitmap tiny = Bitmap.createScaledBitmap(scaled, sw, sh, true);
+                scaled.recycle();
+                Bitmap tb = fastBoxBlur(tiny, br, 2);
+                tiny.recycle();
+                blurred = Bitmap.createScaledBitmap(tb, optW, optH, true);
+                tb.recycle();
+            }
+            blurred.getPixels(srcPixels, 0, optW, 0, 0, optW, optH);
+            blurred.recycle();
+        } else {
+            // Pure neutral optical glass fallback field (shimmering white/silver gradients)
+            Bitmap fallback = Bitmap.createBitmap(optW, optH, Bitmap.Config.ARGB_8888);
+            Canvas fc = new Canvas(fallback);
+            Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fp.setShader(new LinearGradient(
+                    0f, 0f, optW, optH,
+                    new int[]{0xFFCBD5E1, 0xFF64748B, 0xFFE2E8F0, 0xFF475569},
+                    new float[]{0f, 0.36f, 0.68f, 1f},
+                    Shader.TileMode.CLAMP
+            ));
+            fc.drawRect(0f, 0f, optW, optH, fp);
+            fallback.getPixels(srcPixels, 0, optW, 0, 0, optW, optH);
+            fallback.recycle();
+        }
+
+        // Subtle glyph-shaped drop shadow behind transparent background (never a rectangular box).
+        float[] shadow = blurFloatField(alpha, optW, optH, 4);
+
+        float refractionStrength = (refractionPercent / 100f) * 16f;
+        float dispersionStrength = (dispersionPercent / 100f) * 3.4f;
+        float frostAlpha = (tintPercent / 100f) * (materialMode == AppPrefs.MATERIAL_REGULAR ? 0.48f : 0.24f);
+        float tintWeight = hasWp ? 0.14f : 0.26f;
+        int accR = Color.red(accentColor);
+        int accG = Color.green(accentColor);
+        int accB = Color.blue(accentColor);
+
+        float lx = -0.58f;
+        float ly = -0.81f;
+
+        int[] dstPixels = new int[optW * optH];
+        for (int y = 0; y < optH; y++) {
+            int rowOff = y * optW;
+            int ym = Math.max(0, y - 1) * optW;
+            int yp = Math.min(optH - 1, y + 1) * optW;
+            for (int x = 0; x < optW; x++) {
+                int idx = rowOff + x;
+                float a = alpha[idx];
+
+                // Soft glyph shadow outside digits for legibility on bright/busy wallpapers
+                int sx = Math.max(0, x - 1);
+                int sy = Math.max(0, y - 3);
+                float shA = shadow[sy * optW + sx] * 0.40f;
+
+                if (a <= 0.01f) {
+                    if (shA > 0.01f) {
+                        int sia = Math.min(180, Math.round(shA * 255f));
+                        dstPixels[idx] = (sia << 24);
+                    } else {
+                        dstPixels[idx] = 0x00000000;
+                    }
+                    continue;
+                }
+
+                // Gradient of blurred digit mask gives clean outward normal (nx, ny) around every curve
+                int xm = Math.max(0, x - 1);
+                int xp = Math.min(optW - 1, x + 1);
+                float gx = smooth[rowOff + xm] - smooth[rowOff + xp];
+                float gy = smooth[ym + x] - smooth[yp + x];
+                float gLen = (float) Math.sqrt(gx * gx + gy * gy);
+                float nx = gLen > 0.001f ? gx / gLen : 0f;
+                float ny = gLen > 0.001f ? gy / gLen : 0f;
+
+                // Bevel thickness strongest near stroke edge (smooth[idx] in 0.48..0.85)
+                float depth = smooth[idx];
+                float edgeT = clamp01(1f - Math.max(0f, depth - 0.50f) / 0.44f);
+                float lensFactor = edgeT * edgeT * (3f - 2f * edgeT);
+                float disp = lensFactor * refractionStrength;
+                float shift = lensFactor * dispersionStrength;
+
+                float r = sampleChannel(srcPixels, optW, optH, x - nx * (disp + shift), y - ny * (disp + shift), 16);
+                float g = sampleChannel(srcPixels, optW, optH, x - nx * disp, y - ny * disp, 8);
+                float b = sampleChannel(srcPixels, optW, optH, x - nx * (disp - shift), y - ny * (disp - shift), 0);
+
+                // Subtle saturation boost for jewel-like glass refraction
+                float gray = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+                r = clamp255(gray + (r - gray) * 1.24f);
+                g = clamp255(gray + (g - gray) * 1.24f);
+                b = clamp255(gray + (b - gray) * 1.24f);
+
+                // Pure neutral iOS glass frosting + whisper of user accent tint
+                r = r * (1f - frostAlpha) + 248f * frostAlpha;
+                g = g * (1f - frostAlpha) + 250f * frostAlpha;
+                b = b * (1f - frostAlpha) + 255f * frostAlpha;
+                r = r * (1f - tintWeight) + accR * tintWeight;
+                g = g * (1f - tintWeight) + accG * tintWeight;
+                b = b * (1f - tintWeight) + accB * tintWeight;
+
+                // Razor-sharp Fresnel specular rim hugging the exact digit outlines
+                float ndotl = nx * lx + ny * ly;
+                float rimBand = clamp01((0.92f - depth) * 2.4f) * clamp01(gLen * 8.5f);
+                float specPrimary = (float) Math.pow(Math.max(0f, ndotl), 1.8) * rimBand * 0.98f;
+                float specBounce = (float) Math.pow(Math.max(0f, -ndotl), 2.8) * rimBand * 0.52f;
+                float innerSheen = clamp01(1f - (y / (optH * 0.65f))) * 0.14f;
+                float rimOutline = clamp01(edgeT * 0.95f) * 0.26f;
+
+                float add = (specPrimary + specBounce + innerSheen + rimOutline) * 255f;
+                int ir = (int) clamp255(r + add);
+                int ig = (int) clamp255(g + add);
+                int ib = (int) clamp255(b + add);
+
+                // Composite crisp glass digit over soft drop shadow
+                float outA = a + shA * (1f - a);
+                if (outA < 0.004f) {
+                    dstPixels[idx] = 0x00000000;
+                } else {
+                    int mr = (int) clamp255((ir * a) / outA);
+                    int mg = (int) clamp255((ig * a) / outA);
+                    int mb = (int) clamp255((ib * a) / outA);
+                    int ia = (int) clamp255(outA * 255f);
+                    dstPixels[idx] = (ia << 24) | (mr << 16) | (mg << 8) | mb;
+                }
+            }
+        }
+
+        Bitmap optOut = Bitmap.createBitmap(optW, optH, Bitmap.Config.ARGB_8888);
+        optOut.setPixels(dstPixels, 0, optW, 0, 0, optW, optH);
+        Bitmap finalOut = Bitmap.createScaledBitmap(optOut, outW, outH, true);
+        if (finalOut != optOut) optOut.recycle();
+        return finalOut;
+    }
+
+    private static float[] blurFloatField(float[] src, int w, int h, int radius) {
+        float[] tmp = new float[w * h];
+        float[] dst = new float[w * h];
+        System.arraycopy(src, 0, dst, 0, src.length);
+        for (int pass = 0; pass < 2; pass++) {
+            for (int y = 0; y < h; y++) {
+                float sum = 0f;
+                int count = 0;
+                int row = y * w;
+                for (int x = -radius; x <= radius; x++) {
+                    sum += dst[row + Math.max(0, Math.min(w - 1, x))];
+                    count++;
+                }
+                for (int x = 0; x < w; x++) {
+                    tmp[row + x] = sum / count;
+                    sum += dst[row + Math.min(w - 1, x + radius + 1)] - dst[row + Math.max(0, x - radius)];
+                }
+            }
+            for (int x = 0; x < w; x++) {
+                float sum = 0f;
+                int count = 0;
+                for (int y = -radius; y <= radius; y++) {
+                    sum += tmp[Math.max(0, Math.min(h - 1, y)) * w + x];
+                    count++;
+                }
+                for (int y = 0; y < h; y++) {
+                    dst[y * w + x] = sum / count;
+                    sum += tmp[Math.min(h - 1, y + radius + 1) * w + x] - tmp[Math.max(0, y - radius) * w + x];
+                }
+            }
+        }
+        return dst;
     }
 
     /**

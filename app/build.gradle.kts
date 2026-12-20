@@ -10,8 +10,8 @@ android {
         applicationId = "com.tarek.tunedwidgets"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.17.2"
+        versionCode = 21
+        versionName = "1.18.0"
     }
 
     buildTypes {

@@ -47,8 +47,11 @@ public class MainActivity extends Activity {
     private View previewDigitalClock;
     private View previewAnalogClock;
     private View previewTimePill;
+    private View previewGlassClockH;
+    private View previewGlassClockV;
     private View previewCalToday;
     private View previewCalMonth;
+    private View previewCalSquare;
     private View previewCalWeek;
 
     public static void notifyStateChanged() {
@@ -87,11 +90,14 @@ public class MainActivity extends Activity {
         previewDigitalClock = findViewById(R.id.preview_digital_clock);
         previewAnalogClock = findViewById(R.id.preview_analog_clock);
         previewTimePill = findViewById(R.id.preview_time_pill);
+        previewGlassClockH = findViewById(R.id.preview_glass_clock_h);
+        previewGlassClockV = findViewById(R.id.preview_glass_clock_v);
         findViewById(R.id.btn_add_year).setOnClickListener(v -> pinWidget(YearWidgetProvider.class, "Year Progress"));
         findViewById(R.id.btn_add_month_progress).setOnClickListener(v -> pinWidget(MonthProgressWidgetProvider.class, "Month Progress"));
         findViewById(R.id.btn_add_world).setOnClickListener(v -> pinWidget(WorldWidgetProvider.class, "London · New York"));
         previewCalToday = findViewById(R.id.preview_calendar_today);
         previewCalMonth = findViewById(R.id.preview_calendar_month);
+        previewCalSquare = findViewById(R.id.preview_calendar_square);
         previewCalWeek = findViewById(R.id.preview_calendar_week);
 
         // Category tabs
@@ -106,11 +112,14 @@ public class MainActivity extends Activity {
         findViewById(R.id.btn_add_pill).setOnClickListener(v -> pinWidget(MinimalPillWidgetProvider.class, "Music — Minimal Pill"));
 
         // Time pin buttons
+        findViewById(R.id.btn_add_glass_clock_h).setOnClickListener(v -> pinWidget(GlassClockHorizontalWidgetProvider.class, "Time — Glass Digits (Horizontal)"));
+        findViewById(R.id.btn_add_glass_clock_v).setOnClickListener(v -> pinWidget(GlassClockVerticalWidgetProvider.class, "Time — Glass Digits (Vertical)"));
         findViewById(R.id.btn_add_digital_clock).setOnClickListener(v -> pinWidget(DigitalClockWidgetProvider.class, "Time — Digital Glass"));
         findViewById(R.id.btn_add_analog_clock).setOnClickListener(v -> pinWidget(AnalogClockWidgetProvider.class, "Time — Analog Glass"));
         findViewById(R.id.btn_add_time_pill).setOnClickListener(v -> pinWidget(TimePillWidgetProvider.class, "Time — Minimal Pill"));
 
         // Calendar pin buttons
+        findViewById(R.id.btn_add_cal_square).setOnClickListener(v -> pinWidget(CalendarSquareWidgetProvider.class, "Calendar — Month Square (Sat)"));
         findViewById(R.id.btn_add_cal_month).setOnClickListener(v -> pinWidget(CalendarMonthWidgetProvider.class, "Calendar — Month Grid"));
         findViewById(R.id.btn_add_cal_today).setOnClickListener(v -> pinWidget(CalendarTodayWidgetProvider.class, "Calendar — Today Card"));
         findViewById(R.id.btn_add_cal_week).setOnClickListener(v -> pinWidget(CalendarWeekWidgetProvider.class, "Calendar — Week Strip"));
@@ -501,7 +510,7 @@ public class MainActivity extends Activity {
         if (granted) {
             String source = MediaState.activePackage != null
                     ? "Music linked · " + AppPrefs.getAppDisplayLabel(this, MediaState.activePackage)
-                    : "iOS Liquid Glass ready · 9 widgets across 3 categories";
+                    : "iOS Liquid Glass ready · 15 widgets across 3 categories";
             statusText.setText(source);
             statusText.setTextColor(0xFFD6FFE0);
             grantPermissionBtn.setText("Notification Access Granted");
@@ -578,6 +587,11 @@ public class MainActivity extends Activity {
         pillBg.setImageBitmap(MediaState.blurredPillBgBitmap);
         ((TextView) previewTimePill.findViewById(R.id.clock_time)).setTextColor(accent);
         ((TextView) previewTimePill.findViewById(R.id.clock_zone)).setText(zone);
+
+        ((ImageView) previewGlassClockH.findViewById(R.id.tuned_blurred_bg))
+                .setImageBitmap(MediaState.glassClockHorizontalBitmap);
+        ((ImageView) previewGlassClockV.findViewById(R.id.tuned_blurred_bg))
+                .setImageBitmap(MediaState.glassClockVerticalBitmap);
     }
 
     private void bindCalendarPreviews(int accent) {
@@ -608,5 +622,11 @@ public class MainActivity extends Activity {
         ImageView weekBg = previewCalWeek.findViewById(R.id.tuned_blurred_bg);
         weekBg.setImageBitmap(MediaState.blurredPillBgBitmap);
         ((ImageView) previewCalWeek.findViewById(R.id.cal_week_strip_img)).setImageBitmap(MediaState.weekStripBitmap);
+
+        ImageView sqBg = previewCalSquare.findViewById(R.id.tuned_blurred_bg);
+        sqBg.setImageBitmap(MediaState.squareGlassBgBitmap);
+        ((TextView) previewCalSquare.findViewById(R.id.cal_sq_month)).setText(TunedGlassWidgets.getMonthUpper(now));
+        ((TextView) previewCalSquare.findViewById(R.id.cal_sq_year)).setText(String.valueOf(now.get(Calendar.YEAR)));
+        ((ImageView) previewCalSquare.findViewById(R.id.cal_sq_grid_img)).setImageBitmap(MediaState.calendarSquareGridBitmap);
     }
 }

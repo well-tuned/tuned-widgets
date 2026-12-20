@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.provider.AlarmClock;
 import android.provider.CalendarContract;
+import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 
 import java.util.Calendar;
@@ -25,6 +26,10 @@ public final class TunedGlassWidgets {
     static final int YEAR = 9;
     static final int MONTH_PROGRESS = 10;
     static final int WORLD = 11;
+    static final int CALENDAR_SQUARE = 12;
+    static final int CLOCK_GLASS_HORIZONTAL = 13;
+    static final int CLOCK_GLASS_VERTICAL = 14;
+
     private TunedGlassWidgets() {
     }
 
@@ -39,8 +44,11 @@ public final class TunedGlassWidgets {
         updateProvider(context, manager, DigitalClockWidgetProvider.class, AppPrefs.STYLE_DIGITAL_CLOCK);
         updateProvider(context, manager, AnalogClockWidgetProvider.class, AppPrefs.STYLE_ANALOG_CLOCK);
         updateProvider(context, manager, TimePillWidgetProvider.class, AppPrefs.STYLE_TIME_PILL);
+        updateProvider(context, manager, GlassClockHorizontalWidgetProvider.class, CLOCK_GLASS_HORIZONTAL);
+        updateProvider(context, manager, GlassClockVerticalWidgetProvider.class, CLOCK_GLASS_VERTICAL);
         updateProvider(context, manager, CalendarTodayWidgetProvider.class, AppPrefs.STYLE_CALENDAR_TODAY);
         updateProvider(context, manager, CalendarMonthWidgetProvider.class, AppPrefs.STYLE_CALENDAR_MONTH);
+        updateProvider(context, manager, CalendarSquareWidgetProvider.class, CALENDAR_SQUARE);
         updateProvider(context, manager, CalendarWeekWidgetProvider.class, AppPrefs.STYLE_CALENDAR_WEEK);
     }
 
@@ -161,13 +169,53 @@ public final class TunedGlassWidgets {
                 );
                 break;
             }
+            case CALENDAR_SQUARE: {
+                views = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_square);
+                Bitmap bg = MediaState.buildWidgetGlassBackground(context, style, 320, 320, 68f);
+                views.setImageViewBitmap(R.id.tuned_blurred_bg, bg);
+                views.setTextViewText(R.id.cal_sq_month, getMonthUpper(now));
+                views.setTextViewText(R.id.cal_sq_year, String.valueOf(now.get(Calendar.YEAR)));
+                views.setImageViewBitmap(
+                        R.id.cal_sq_grid_img,
+                        ArtworkProcessor.createCalendarMonthGridBitmap(320, 260, accent, Calendar.SATURDAY, true)
+                );
+                views.setOnClickPendingIntent(
+                        R.id.tuned_widget_root,
+                        createOpenIntent(context, providerClass, ACTION_OPEN_CALENDAR, appWidgetId, 27)
+                );
+                break;
+            }
+            case CLOCK_GLASS_HORIZONTAL: {
+                views = new RemoteViews(context.getPackageName(), R.layout.widget_glass_clock_horizontal);
+                String[] lines = getClockLines(context, now, false);
+                Bitmap digits = MediaState.buildGlassClockBitmap(context, style, 640, 240, lines);
+                views.setImageViewBitmap(R.id.tuned_blurred_bg, digits);
+                views.setOnClickPendingIntent(
+                        R.id.tuned_widget_root,
+                        createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 28)
+                );
+                break;
+            }
+            case CLOCK_GLASS_VERTICAL: {
+                views = new RemoteViews(context.getPackageName(), R.layout.widget_glass_clock_vertical);
+                String[] lines = getClockLines(context, now, true);
+                Bitmap digits = MediaState.buildGlassClockBitmap(context, style, 340, 340, lines);
+                views.setImageViewBitmap(R.id.tuned_blurred_bg, digits);
+                views.setOnClickPendingIntent(
+                        R.id.tuned_widget_root,
+                        createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 29)
+                );
+                break;
+            }
             default:
                 return;
         }
 
         views.setContentDescription(R.id.tuned_blurred_bg, "Tuned Glass " + style);
         manager.updateAppWidget(appWidgetId, views);
-        SwipeGlass.track(appWidgetId, style);
+        if (style != CLOCK_GLASS_HORIZONTAL && style != CLOCK_GLASS_VERTICAL) {
+            SwipeGlass.track(appWidgetId, style);
+        }
     }
 
     public static void handleAction(Context context, Intent intent) {
@@ -226,6 +274,23 @@ public final class TunedGlassWidgets {
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
+    }
+
+    public static String[] getClockLines(Context context, Calendar now, boolean vertical) {
+        boolean is24Hour = DateFormat.is24HourFormat(context);
+        int hour = is24Hour ? now.get(Calendar.HOUR_OF_DAY) : now.get(Calendar.HOUR);
+        if (!is24Hour && hour == 0) {
+            hour = 12;
+        }
+        int minute = now.get(Calendar.MINUTE);
+        String hourStr = is24Hour
+                ? String.format(Locale.US, "%02d", hour)
+                : String.valueOf(hour);
+        String minStr = String.format(Locale.US, "%02d", minute);
+        if (vertical) {
+            return new String[]{String.format(Locale.US, "%02d", hour), minStr};
+        }
+        return new String[]{hourStr + ":" + minStr};
     }
 
     public static String getShortTimeZoneLabel() {

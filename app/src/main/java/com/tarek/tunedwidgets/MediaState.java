@@ -8,6 +8,7 @@ import android.os.SystemClock;
 import android.util.DisplayMetrics;
 
 import java.io.InputStream;
+import java.util.Calendar;
 import java.util.Locale;
 
 public final class MediaState {
@@ -34,7 +35,10 @@ public final class MediaState {
     public static volatile Bitmap squareGlassBgBitmap = null;
     public static volatile Bitmap analogDialBitmap = null;
     public static volatile Bitmap monthGridBitmap = null;
+    public static volatile Bitmap calendarSquareGridBitmap = null;
     public static volatile Bitmap weekStripBitmap = null;
+    public static volatile Bitmap glassClockHorizontalBitmap = null;
+    public static volatile Bitmap glassClockVerticalBitmap = null;
 
     private static int cachedAccent = -1;
     private static int cachedBlurRadius = -1;
@@ -45,6 +49,7 @@ public final class MediaState {
     private static int cachedMaterial = -1;
     private static int cachedOffsetX = -1;
     private static int cachedOffsetY = -1;
+    private static int cachedMinute = -1;
 
     private MediaState() {
     }
@@ -82,6 +87,7 @@ public final class MediaState {
             loadWallpaperFromProvider(context);
         }
 
+        int currentMinute = Calendar.getInstance().get(Calendar.MINUTE);
         if (blurredBgBitmap != null && !blurredBgBitmap.isRecycled()
                 && discBitmap != null && !discBitmap.isRecycled()
                 && squareArtBitmap != null && !squareArtBitmap.isRecycled()
@@ -89,7 +95,10 @@ public final class MediaState {
                 && squareGlassBgBitmap != null && !squareGlassBgBitmap.isRecycled()
                 && analogDialBitmap != null && !analogDialBitmap.isRecycled()
                 && monthGridBitmap != null && !monthGridBitmap.isRecycled()
+                && calendarSquareGridBitmap != null && !calendarSquareGridBitmap.isRecycled()
                 && weekStripBitmap != null && !weekStripBitmap.isRecycled()
+                && glassClockHorizontalBitmap != null && !glassClockHorizontalBitmap.isRecycled()
+                && glassClockVerticalBitmap != null && !glassClockVerticalBitmap.isRecycled()
                 && cachedAccent == desiredAccent
                 && cachedBlurRadius == blurRadius
                 && cachedBackdrop == backdrop
@@ -98,7 +107,8 @@ public final class MediaState {
                 && cachedTint == tint
                 && cachedMaterial == material
                 && cachedOffsetX == offsetX
-                && cachedOffsetY == offsetY) {
+                && cachedOffsetY == offsetY
+                && cachedMinute == currentMinute) {
             return;
         }
 
@@ -203,6 +213,41 @@ public final class MediaState {
         );
     }
 
+    /**
+     * Builds a frameless Liquid Glass clock bitmap directly from the aligned wallpaper (or pure optical sheen fallback).
+     */
+    public static Bitmap buildGlassClockBitmap(Context context, int style, int outW, int outH, String[] lines) {
+        ensureBitmaps(context);
+        boolean useWallpaper = AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
+                && wallpaperBitmap != null
+                && !wallpaperBitmap.isRecycled();
+        DisplayMetrics dm = context.getResources().getDisplayMetrics();
+        int[] cardBounds = useWallpaper ? AppPrefs.getStyleBounds(context, style + 100) : null;
+        if (useWallpaper && cardBounds == null) {
+            int[] autoBounds = AppPrefs.getStyleBounds(context, style);
+            if (autoBounds != null && autoBounds.length == 4) {
+                cardBounds = autoBounds;
+            }
+        }
+        return ArtworkProcessor.createLiquidGlassClockBitmap(
+                useWallpaper ? wallpaperBitmap : null,
+                outW,
+                outH,
+                lines,
+                AppPrefs.getBlurRadius(context),
+                AppPrefs.getGlassRefraction(context),
+                AppPrefs.getGlassDispersion(context),
+                AppPrefs.getGlassTint(context),
+                AppPrefs.getGlassMaterial(context),
+                accentColor,
+                cardBounds,
+                dm.widthPixels,
+                dm.heightPixels,
+                AppPrefs.getWallpaperOffsetX(context),
+                AppPrefs.getWallpaperOffsetY(context)
+        );
+    }
+
     private static void rebuildBitmaps(
             Context context,
             int accent,
@@ -219,6 +264,7 @@ public final class MediaState {
         squareArtBitmap = ArtworkProcessor.createRoundedSquareArtBitmap(rawArt, 220, 34f, accent);
         analogDialBitmap = ArtworkProcessor.createAnalogDialBitmap(360, accent);
         monthGridBitmap = ArtworkProcessor.createCalendarMonthGridBitmap(460, 260, accent);
+        calendarSquareGridBitmap = ArtworkProcessor.createCalendarMonthGridBitmap(320, 260, accent, Calendar.SATURDAY, true);
         weekStripBitmap = ArtworkProcessor.createCalendarWeekStripBitmap(620, 140, accent);
 
         boolean hasWallpaper = (backdropMode == AppPrefs.BACKDROP_LIQUID_GLASS
@@ -249,6 +295,43 @@ public final class MediaState {
             squareGlassBgBitmap = ArtworkProcessor.createPureIosGlassCardBitmap(320, 320, 68f, tint, material);
         }
 
+        Calendar now = Calendar.getInstance();
+        Bitmap clockWallpaper = hasWallpaper ? wallpaperBitmap : null;
+        glassClockHorizontalBitmap = ArtworkProcessor.createLiquidGlassClockBitmap(
+                clockWallpaper,
+                640,
+                240,
+                TunedGlassWidgets.getClockLines(context, now, false),
+                blurRadius,
+                refraction,
+                dispersion,
+                tint,
+                material,
+                accent,
+                null,
+                0,
+                0,
+                offsetX,
+                offsetY
+        );
+        glassClockVerticalBitmap = ArtworkProcessor.createLiquidGlassClockBitmap(
+                clockWallpaper,
+                340,
+                340,
+                TunedGlassWidgets.getClockLines(context, now, true),
+                blurRadius,
+                refraction,
+                dispersion,
+                tint,
+                material,
+                accent,
+                null,
+                0,
+                0,
+                offsetX,
+                offsetY
+        );
+
         cachedAccent = accent;
         cachedBlurRadius = blurRadius;
         cachedBackdrop = backdropMode;
@@ -258,6 +341,7 @@ public final class MediaState {
         cachedMaterial = material;
         cachedOffsetX = offsetX;
         cachedOffsetY = offsetY;
+        cachedMinute = now.get(Calendar.MINUTE);
     }
 
     public static Bitmap createSpinningVinylBitmap(Context context) {
