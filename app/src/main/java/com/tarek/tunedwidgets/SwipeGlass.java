@@ -45,7 +45,9 @@ final class SwipeGlass {
         boolean changed = enabled != live;
         enabled = live;
         Map<Integer, Integer> previous = new HashMap<>(pages);
-        pages.entrySet().removeIf(entry -> entry.getValue() == page || entry.getValue() > count);
+        // HyperOS can expose an empty page while its widgets are still animating.
+        // Reassign on discovery and remove deleted instances in forget().
+        pages.entrySet().removeIf(entry -> entry.getValue() > count);
         for (int style : visible.keySet()) pages.put(style, page);
         int[] data = new int[live ? pages.size() * 6 : 0];
         int i = 0;

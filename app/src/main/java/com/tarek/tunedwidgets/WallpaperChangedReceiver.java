@@ -19,6 +19,10 @@ public class WallpaperChangedReceiver extends BroadcastReceiver {
         if (!changed && (!ACTION_WALLPAPER_OFFSET.equals(action)
                 || AppPrefs.getBackdropMode(context) != AppPrefs.BACKDROP_LIQUID_GLASS)) return;
 
+        if (intent.getBooleanExtra("dragging", false)) {
+            WidgetBoundsAccessibilityService.beforeSwipe();
+            return;
+        }
         WidgetBoundsAccessibilityService.afterSwipe();
         if (!changed) return;
         PendingResult result = goAsync();

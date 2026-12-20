@@ -32,8 +32,23 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         super.onDestroy();
     }
 
+    private boolean moving;
+    private final Runnable resumeScanning = () -> {
+        moving = false;
+        scanHome();
+    };
+
+    static void beforeSwipe() {
+        if (active == null) return;
+        active.moving = true;
+        active.handler.removeCallbacks(active.resumeScanning);
+        active.handler.postDelayed(active.resumeScanning, 8000);
+    }
+
     static void afterSwipe() {
         if (active == null) return;
+        active.handler.removeCallbacks(active.resumeScanning);
+        active.moving = false;
         active.handler.removeCallbacks(active.settled);
         active.handler.postDelayed(active.settled, 100);
         active.handler.removeCallbacks(active.recheck);
@@ -88,6 +103,7 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
     private boolean scheduled;
     private void scanHome() {
         scheduled = false;
+        if (moving) return;
 
         if (android.os.Build.VERSION.SDK_INT >= 33) clearCache();
         AccessibilityNodeInfo root = getRootInActiveWindow();
