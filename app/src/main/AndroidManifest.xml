@@ -78,6 +78,7 @@
             <intent-filter>
                 <action android:name="com.tarek.tunedwallpaper.ACTION_WALLPAPER_CHANGED" />
                 <action android:name="com.tarek.tunedwallpaper.ACTION_WALLPAPER_OFFSET" />
+                <action android:name="com.tarek.tunedwallpaper.GLASS_READY" />
             </intent-filter>
         </receiver>
 
@@ -91,6 +92,12 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/tuned_widget_info" />
+        </receiver>
+
+        <receiver android:name=".VinylBarWidgetProvider" android:exported="true"
+            android:label="@string/widget_vinyl_bar_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/vinyl_bar_widget_info" />
         </receiver>
 
         <receiver

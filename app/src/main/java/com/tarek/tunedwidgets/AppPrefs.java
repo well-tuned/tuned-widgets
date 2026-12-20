@@ -88,6 +88,7 @@ public final class AppPrefs {
 
     // Music widgets
     public static final int STYLE_VINYL_DISC = 0;
+    public static final int STYLE_VINYL_BAR = 17;
     public static final int STYLE_WIDE_GLASS = 1;
     public static final int STYLE_MINIMAL_PILL = 2;
 
@@ -381,6 +382,8 @@ public final class AppPrefs {
 
     public static String getStyleLabel(int style) {
         switch (style) {
+            case STYLE_VINYL_BAR:
+                return "Vinyl Bar (4×1)";
             case STYLE_WIDE_GLASS:
                 return "Wide Glass Bar";
             case STYLE_MINIMAL_PILL:

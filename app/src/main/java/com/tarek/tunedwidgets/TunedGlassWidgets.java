@@ -203,11 +203,8 @@ public final class TunedGlassWidgets {
             case CLOCK_GLASS_HORIZONTAL: {
                 views = new RemoteViews(context.getPackageName(), R.layout.widget_glass_clock_horizontal);
                 String[] lines = getClockLines(context, now, false);
-                Bitmap digits = MediaState.buildGlassClockBitmap(context, style, 640, 240, lines);
-                views.setImageViewBitmap(R.id.tuned_blurred_bg,
-                        MediaState.buildWidgetGlassBackground(context, style, 640, 240, 52f));
-                views.setImageViewBitmap(R.id.glass_clock_digits, digits);
-                views.setContentDescription(R.id.tuned_widget_root, "Clock " + String.join(":", lines));
+                bindFramelessClock(context, views, style, 640, 240, lines);
+                views.setContentDescription(R.id.tuned_widget_root, "Tuned Glass " + style + " · Clock " + String.join(":", lines));
                 views.setOnClickPendingIntent(
                         R.id.tuned_widget_root,
                         createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 28)
@@ -222,11 +219,8 @@ public final class TunedGlassWidgets {
                 int hDp = opts != null ? Math.max(96, opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180)) : 180;
                 int outW = 480;
                 int outH = Math.max(320, Math.min(760, Math.round(outW * ((float) hDp / (float) wDp))));
-                Bitmap digits = MediaState.buildGlassClockBitmap(context, style, outW, outH, lines);
-                views.setImageViewBitmap(R.id.tuned_blurred_bg,
-                        MediaState.buildWidgetGlassBackground(context, style, outW, outH, 68f));
-                views.setImageViewBitmap(R.id.glass_clock_digits, digits);
-                views.setContentDescription(R.id.tuned_widget_root, "Clock " + String.join(":", lines));
+                bindFramelessClock(context, views, style, outW, outH, lines);
+                views.setContentDescription(R.id.tuned_widget_root, "Tuned Glass " + style + " · Clock " + String.join(":", lines));
                 views.setOnClickPendingIntent(
                         R.id.tuned_widget_root,
                         createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 29)
@@ -240,6 +234,17 @@ public final class TunedGlassWidgets {
         views.setContentDescription(R.id.tuned_blurred_bg, "Tuned Glass " + style);
         manager.updateAppWidget(appWidgetId, views);
         SwipeGlass.track(appWidgetId, style);
+    }
+
+    private static void bindFramelessClock(Context context, RemoteViews views, int style,
+                                            int width, int height, String[] lines) {
+        SwipeGlass.updateClockMask(context, style, width, height, lines);
+        Bitmap transparent = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        views.setImageViewBitmap(R.id.tuned_blurred_bg, transparent);
+        Bitmap digits = AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
+                && SwipeGlass.draws(style) ? transparent
+                : MediaState.buildGlassClockBitmap(context, style, width, height, lines);
+        views.setImageViewBitmap(R.id.glass_clock_digits, digits);
     }
 
     public static void handleAction(Context context, Intent intent) {
