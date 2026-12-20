@@ -843,8 +843,8 @@ public class MainActivity extends Activity {
         ((TextView) previewTimePill.findViewById(R.id.clock_time)).setTextColor(accent);
         ((TextView) previewTimePill.findViewById(R.id.clock_zone)).setText(zone);
 
-        ((ImageView) previewGlassClockH.findViewById(R.id.tuned_blurred_bg)).setImageBitmap(MediaState.blurredBgBitmap);
-        ((ImageView) previewGlassClockV.findViewById(R.id.tuned_blurred_bg)).setImageBitmap(MediaState.squareGlassBgBitmap);
+        ((ImageView) previewGlassClockH.findViewById(R.id.tuned_blurred_bg)).setImageDrawable(null);
+        ((ImageView) previewGlassClockV.findViewById(R.id.tuned_blurred_bg)).setImageDrawable(null);
         ((ImageView) previewGlassClockH.findViewById(R.id.glass_clock_digits))
                 .setImageBitmap(MediaState.glassClockHorizontalBitmap);
         ((ImageView) previewGlassClockV.findViewById(R.id.glass_clock_digits))

@@ -25,6 +25,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Check local glass and clock regressions
+        run: |
+          set -euo pipefail
+          python3 tests/verify_local_glass_contract.py
+          out=$(mktemp -d)
+          javac -d "$out" app/src/main/java/com/tarek/tunedwidgets/ClockGlassBounds.java tests/ClockGlassBoundsTest.java
+          java -cp "$out" com.tarek.tunedwidgets.ClockGlassBoundsTest
       - name: Ensure Android SDK 35
         run: |
           set -euo pipefail

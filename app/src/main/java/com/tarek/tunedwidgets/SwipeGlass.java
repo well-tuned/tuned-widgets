@@ -1,78 +1,61 @@
 package com.tarek.tunedwidgets;
 
-import android.app.WallpaperManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Rect;
+
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Track visible widget positions so locally rendered glass can be aligned again
+ * when the launcher changes page. Do not delegate rendering to Wallpaper Manager:
+ * detecting a live wallpaper does not establish that it draws glass panels.
+ */
 final class SwipeGlass {
-    private static final Map<Integer, Integer> styles = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Map<Integer, Integer> pages = new java.util.concurrent.ConcurrentHashMap<>();
-    private static volatile boolean enabled;
+    private static final Map<Integer, Integer> styles = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> pages = new ConcurrentHashMap<>();
+    private static boolean clearedLegacyPanels;
+    private static int currentPage = -1;
 
-    static void track(int id, int style) {
-        styles.put(id, style);
-    }
+    static void track(int id, int style) { styles.put(id, style); }
 
     static void forget(int[] ids) {
         for (int id : ids) {
             Integer style = styles.remove(id);
-            if (style != null) pages.remove(style);
+            if (style != null && !styles.containsValue(style)) pages.remove(style);
         }
     }
 
     static void disconnect(Context context) {
-        enabled = false;
         pages.clear();
-        Intent clear = new Intent("com.tarek.tunedwallpaper.GLASS");
-        clear.setPackage("com.tarek.tunedwallpaper");
-        clear.putExtra("panels", new int[0]);
-        context.sendBroadcast(clear, "com.tarek.tunedwallpaper.SYNC");
+        currentPage = -1;
+        clearLegacyPanels(context);
+        clearedLegacyPanels = false;
         TunedMusicWidgetProvider.refreshAllWidgets(context);
     }
 
-    static boolean draws(int style) {
-        return enabled && pages.containsKey(style);
+    // Clear possible leftover delegated panels from a previous experimental release,
+    // but never request them or hide any local background.
+    static void clearLegacyPanels(Context context) {
+        Intent clear = new Intent("com.tarek.tunedwallpaper.GLASS").setPackage("com.tarek.tunedwallpaper");
+        clear.putExtra("panels", new int[0]);
+        context.sendBroadcast(clear, "com.tarek.tunedwallpaper.SYNC");
     }
 
     static boolean sync(Context context, int page, int count, Map<Integer, Rect> visible) {
-        android.app.WallpaperInfo info = WallpaperManager.getInstance(context).getWallpaperInfo();
-        boolean live = android.os.Build.VERSION.SDK_INT >= 33 && info != null && "com.tarek.tunedwallpaper".equals(info.getPackageName())
-                && AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS;
-        boolean changed = enabled != live;
-        enabled = live;
+        if (!clearedLegacyPanels) {
+            clearLegacyPanels(context);
+            clearedLegacyPanels = true;
+        }
+        if (count < 1 || page < 1 || page > count) return false;
         Map<Integer, Integer> previous = new HashMap<>(pages);
-        // HyperOS can expose an empty page while its widgets are still animating.
-        // Reassign on discovery and remove deleted instances in forget().
+        // An animating page may report no children. Only clear confirmed missing pages.
         pages.entrySet().removeIf(entry -> entry.getValue() > count);
         for (int style : visible.keySet()) pages.put(style, page);
-        int[] data = new int[live ? pages.size() * 6 : 0];
-        int i = 0;
-        if (live) for (Map.Entry<Integer, Integer> entry : pages.entrySet()) {
-            int style = entry.getKey();
-            int[] b = AppPrefs.getStyleBounds(context, style + 100);
-            if (b == null) continue;
-            data[i++] = entry.getValue();
-            for (int coordinate : b) data[i++] = coordinate;
-            data[i++] = style == 2 || style == 5 || style == 8 ? 50 : 21;
-        }
-        Intent intent = new Intent("com.tarek.tunedwallpaper.GLASS");
-        intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
-        intent.setPackage("com.tarek.tunedwallpaper");
-        intent.putExtra("page", page).putExtra("count", count).putExtra("panels", java.util.Arrays.copyOf(data, i));
-        intent.putExtra("blur", AppPrefs.getBlurRadius(context));
-        intent.putExtra("bend", AppPrefs.getGlassRefraction(context));
-        intent.putExtra("dispersion", AppPrefs.getGlassDispersion(context));
-        intent.putExtra("tint", AppPrefs.getGlassTint(context));
-        intent.putExtra("frost", AppPrefs.getGlassMaterial(context) == AppPrefs.MATERIAL_REGULAR);
-        SharedPreferences prefs = AppPrefs.prefs(context);
-        for (String key : new String[]{"shade","lens","saturation","contrast","rim","angle","glow","width"}) {
-            if (prefs.contains(key)) intent.putExtra(key, prefs.getInt(key, 0));
-        }
-        context.sendBroadcast(intent, "com.tarek.tunedwallpaper.SYNC");
-        return changed || !previous.equals(pages);
+        boolean changed = currentPage != page || !previous.equals(pages);
+        currentPage = page;
+        return changed;
     }
 }

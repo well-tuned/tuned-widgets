@@ -204,10 +204,9 @@ public final class TunedGlassWidgets {
                 views = new RemoteViews(context.getPackageName(), R.layout.widget_glass_clock_horizontal);
                 String[] lines = getClockLines(context, now, false);
                 Bitmap digits = MediaState.buildGlassClockBitmap(context, style, 640, 240, lines);
-                views.setImageViewBitmap(R.id.tuned_blurred_bg,
-                        MediaState.buildWidgetGlassBackground(context, style, 640, 240, 52f));
+                views.setImageViewResource(R.id.tuned_blurred_bg, android.R.color.transparent);
                 views.setImageViewBitmap(R.id.glass_clock_digits, digits);
-                views.setContentDescription(R.id.tuned_widget_root, "Clock " + String.join(":", lines));
+                views.setContentDescription(R.id.tuned_widget_root, "Tuned Glass " + style + " · Clock " + String.join(":", lines));
                 views.setOnClickPendingIntent(
                         R.id.tuned_widget_root,
                         createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 28)
@@ -223,10 +222,9 @@ public final class TunedGlassWidgets {
                 int outW = 480;
                 int outH = Math.max(320, Math.min(760, Math.round(outW * ((float) hDp / (float) wDp))));
                 Bitmap digits = MediaState.buildGlassClockBitmap(context, style, outW, outH, lines);
-                views.setImageViewBitmap(R.id.tuned_blurred_bg,
-                        MediaState.buildWidgetGlassBackground(context, style, outW, outH, 68f));
+                views.setImageViewResource(R.id.tuned_blurred_bg, android.R.color.transparent);
                 views.setImageViewBitmap(R.id.glass_clock_digits, digits);
-                views.setContentDescription(R.id.tuned_widget_root, "Clock " + String.join(":", lines));
+                views.setContentDescription(R.id.tuned_widget_root, "Tuned Glass " + style + " · Clock " + String.join(":", lines));
                 views.setOnClickPendingIntent(
                         R.id.tuned_widget_root,
                         createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 29)
