@@ -221,7 +221,7 @@ public final class MediaState {
         if (style == AppPrefs.STYLE_VINYL_DISC || style == AppPrefs.STYLE_WIDE_GLASS) {
             return blurredBgBitmap;
         }
-        if (style == AppPrefs.STYLE_MINIMAL_PILL || style == AppPrefs.STYLE_VINYL_BAR) {
+        if (style == AppPrefs.STYLE_MINIMAL_PILL) {
             return blurredPillBgBitmap;
         }
         return ArtworkProcessor.createPureIosGlassCardBitmap(
@@ -229,29 +229,34 @@ public final class MediaState {
         );
     }
 
-    /** Local fallback: render real glass into the glyphs, never a rectangular card. */
+    /**
+     * Render only the clock glyphs. The shared panel handles live wallpaper refraction.
+     * Never bake a static wallpaper crop into the foreground during launcher swipes.
+     */
     public static Bitmap buildGlassClockBitmap(Context context, int style, int outW, int outH, String[] lines) {
         ensureBitmaps(context);
-        boolean vertical = style == TunedGlassWidgets.CLOCK_GLASS_VERTICAL;
-        Bitmap photo = AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS ? wallpaperBitmap : null;
-        DisplayMetrics dm = context.getResources().getDisplayMetrics();
-        int[] bounds = AppPrefs.getStyleBounds(context, style + 100);
-        // The widget's glyph image uses fitCenter; sample the same sub-rectangle.
-        if (bounds != null && bounds[2] > bounds[0] && bounds[3] > bounds[1]) {
-            float scale = Math.min((bounds[2]-bounds[0])/(float)outW, (bounds[3]-bounds[1])/(float)outH);
-            int cx = (bounds[0]+bounds[2])/2, cy = (bounds[1]+bounds[3])/2;
-            int w = Math.max(1, Math.round(outW*scale)), h = Math.max(1, Math.round(outH*scale));
-            bounds = new int[]{cx-w/2, cy-h/2, cx-w/2+w, cy-h/2+h};
-        }
-        return ArtworkProcessor.createLiquidGlassClockBitmap(photo, outW, outH, lines,
-                AppPrefs.getBlurRadius(context), AppPrefs.getGlassRefraction(context),
-                AppPrefs.getGlassDispersion(context), AppPrefs.getGlassTint(context),
-                AppPrefs.getGlassMaterial(context), accentColor, bounds, dm.widthPixels, dm.heightPixels,
-                AppPrefs.getWallpaperOffsetX(context), AppPrefs.getWallpaperOffsetY(context),
-                vertical ? AppPrefs.getVClockFont(context) : AppPrefs.VCLOCK_FONT_SANS_BLACK,
-                vertical ? AppPrefs.getVClockStyle(context) : AppPrefs.VCLOCK_STYLE_GLASS,
-                vertical ? AppPrefs.getVClockSize(context) : AppPrefs.getHClockSize(context),
-                vertical ? AppPrefs.getVClockGap(context) : AppPrefs.getHClockSpacing(context));
+        boolean isVertical = lines != null && lines.length > 1;
+        return ArtworkProcessor.createLiquidGlassClockBitmap(
+                null,
+                outW,
+                outH,
+                lines,
+                AppPrefs.getBlurRadius(context),
+                AppPrefs.getGlassRefraction(context),
+                AppPrefs.getGlassDispersion(context),
+                AppPrefs.getGlassTint(context),
+                AppPrefs.getGlassMaterial(context),
+                accentColor,
+                null,
+                0,
+                0,
+                AppPrefs.getWallpaperOffsetX(context),
+                AppPrefs.getWallpaperOffsetY(context),
+                isVertical ? AppPrefs.getVClockFont(context) : AppPrefs.VCLOCK_FONT_SANS_BLACK,
+                isVertical ? AppPrefs.getVClockStyle(context) : AppPrefs.VCLOCK_STYLE_GLASS,
+                isVertical ? AppPrefs.getVClockSize(context) : AppPrefs.getHClockSize(context),
+                isVertical ? AppPrefs.getVClockGap(context) : AppPrefs.getHClockSpacing(context)
+        );
     }
 
     private static void rebuildBitmaps(
@@ -305,7 +310,7 @@ public final class MediaState {
         }
 
         Calendar now = Calendar.getInstance();
-        Bitmap clockWallpaper = hasWallpaper ? wallpaperBitmap : null;
+        Bitmap clockWallpaper = null;
         int hClockSize = AppPrefs.getHClockSize(context);
         int hClockSpacing = AppPrefs.getHClockSpacing(context);
         int vClockSize = AppPrefs.getVClockSize(context);

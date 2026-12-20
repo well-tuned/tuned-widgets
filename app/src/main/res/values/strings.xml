@@ -4,8 +4,6 @@
 
     <!-- Music Widgets -->
     <string name="widget_vinyl_name">Music — Vinyl Disc</string>
-    <string name="widget_vinyl_bar_name">Music — Vinyl Bar (4×1)</string>
-    <string name="widget_vinyl_bar_desc">Compact spinning vinyl player, one row wide</string>
     <string name="widget_vinyl_desc">Overlapping vinyl disc with iOS Liquid Glass</string>
     <string name="widget_wide_name">Music — Wide Glass Bar</string>
     <string name="widget_wide_desc">Wide frosted glass card with square art and progress bar</string>
@@ -30,9 +28,9 @@
     <string name="widget_calendar_square_name">Calendar — Month Square (Sat)</string>
     <string name="widget_calendar_square_desc">Compact 2x2 month calendar starting on Saturday in Liquid Glass</string>
     <string name="widget_glass_clock_h_name">Time — Glass Digits (Horizontal)</string>
-    <string name="widget_glass_clock_h_desc">Frameless digital clock — live Liquid Glass digits</string>
+    <string name="widget_glass_clock_h_desc">Liquid Glass digital clock with a live swipe-aligned backdrop</string>
     <string name="widget_glass_clock_v_name">Time — Glass Digits (Vertical)</string>
-    <string name="widget_glass_clock_v_desc">Frameless stacked Liquid Glass digits</string>
+    <string name="widget_glass_clock_v_desc">Stacked Liquid Glass clock with a live swipe-aligned backdrop</string>
 
     <string name="accessibility_service_desc">Reads the exact screen position of Tuned Widgets cards on your home screen so Liquid Glass aligns pixel-perfectly with your wallpaper.</string>
 </resources>

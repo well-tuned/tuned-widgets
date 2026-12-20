@@ -42,7 +42,6 @@ public class MainActivity extends Activity {
     private View sectionCalendar;
 
     private View previewVinyl;
-    private View previewVinylCompact;
     private View previewWide;
     private View previewPill;
     private View previewDigitalClock;
@@ -72,18 +71,17 @@ public class MainActivity extends Activity {
     }
 
     private void updateMusicFrame() {
-        BitmapFrame.bind(previewVinyl, previewVinylCompact, previewWide, AppPrefs.getMusicBarStyle(this));
+        BitmapFrame.bind(previewVinyl, previewWide, AppPrefs.getMusicBarStyle(this));
     }
 
     private static final class BitmapFrame {
-        static void bind(View vinylRoot, View compactRoot, View wideRoot, int barStyle) {
+        static void bind(View vinylRoot, View wideRoot, int barStyle) {
             ImageView disc = vinylRoot.findViewById(R.id.tuned_disc_art);
             disc.setRotation(MediaState.getVinylAngle());
-            ((ImageView) compactRoot.findViewById(R.id.tuned_disc_art)).setRotation(MediaState.getVinylAngle());
             android.graphics.Bitmap bar = ArtworkProcessor.createProgressBarBitmap(
                     MediaState.getProgressFraction(), MediaState.accentColor, barStyle);
             String elapsed = MediaState.formatTime(MediaState.getLivePositionMs());
-            for (View root : new View[]{vinylRoot, compactRoot, wideRoot}) {
+            for (View root : new View[]{vinylRoot, wideRoot}) {
                 ((ImageView) root.findViewById(R.id.tuned_progress_img)).setImageBitmap(bar);
                 TextView elapsedView = root.findViewById(R.id.tuned_elapsed);
                 if (!elapsed.contentEquals(elapsedView.getText())) elapsedView.setText(elapsed);
@@ -115,7 +113,6 @@ public class MainActivity extends Activity {
         sectionCalendar = findViewById(R.id.section_calendar);
 
         previewVinyl = findViewById(R.id.preview_vinyl);
-        previewVinylCompact = findViewById(R.id.preview_vinyl_compact);
         previewWide = findViewById(R.id.preview_wide);
         previewPill = findViewById(R.id.preview_pill);
         previewDigitalClock = findViewById(R.id.preview_digital_clock);
@@ -142,8 +139,6 @@ public class MainActivity extends Activity {
         // Music pin buttons & bar style settings
         findViewById(R.id.btn_settings_vinyl_bar).setOnClickListener(v -> showMusicBarStylePicker());
         findViewById(R.id.btn_add_vinyl).setOnClickListener(v -> pinWidget(VinylDiscWidgetProvider.class, "Music — Vinyl Disc"));
-        findViewById(R.id.btn_settings_compact_bar).setOnClickListener(v -> showMusicBarStylePicker());
-        findViewById(R.id.btn_add_vinyl_compact).setOnClickListener(v -> pinWidget(VinylBarWidgetProvider.class, "Music — Vinyl Bar (4×1)"));
         findViewById(R.id.btn_add_wide).setOnClickListener(v -> pinWidget(WideGlassWidgetProvider.class, "Music — Wide Glass Bar"));
         findViewById(R.id.btn_add_pill).setOnClickListener(v -> pinWidget(MinimalPillWidgetProvider.class, "Music — Minimal Pill"));
 
@@ -768,7 +763,7 @@ public class MainActivity extends Activity {
         if (granted) {
             String source = MediaState.activePackage != null
                     ? "Music linked · " + AppPrefs.getAppDisplayLabel(this, MediaState.activePackage)
-                    : "iOS Liquid Glass ready · 18 widgets across 3 categories";
+                    : "iOS Liquid Glass ready · 17 widgets across 3 categories";
             statusText.setText(source);
             statusText.setTextColor(0xFFD6FFE0);
             grantPermissionBtn.setText("Notification Access Granted");
@@ -780,7 +775,6 @@ public class MainActivity extends Activity {
 
         // Music previews
         bindMusicPreview(previewVinyl, AppPrefs.STYLE_VINYL_DISC, accent);
-        bindMusicPreview(previewVinylCompact, AppPrefs.STYLE_VINYL_BAR, accent);
         bindMusicPreview(previewWide, AppPrefs.STYLE_WIDE_GLASS, accent);
         bindMusicPreview(previewPill, AppPrefs.STYLE_MINIMAL_PILL, accent);
 
@@ -797,7 +791,7 @@ public class MainActivity extends Activity {
         TextView artist = root.findViewById(R.id.tuned_artist);
 
         title.setText(MediaState.title);
-        title.setTextColor((style == AppPrefs.STYLE_VINYL_DISC || style == AppPrefs.STYLE_VINYL_BAR) ? accent : 0xFFFFFFFF);
+        title.setTextColor(style == AppPrefs.STYLE_VINYL_DISC ? accent : 0xFFFFFFFF);
         artist.setText(MediaState.artist);
 
         if (style == AppPrefs.STYLE_MINIMAL_PILL) {
@@ -807,7 +801,7 @@ public class MainActivity extends Activity {
             ImageView disc = root.findViewById(R.id.tuned_disc_art);
             disc.setImageBitmap(MediaState.discBitmap);
         } else {
-            bg.setImageBitmap(style == AppPrefs.STYLE_VINYL_BAR ? MediaState.blurredPillBgBitmap : MediaState.blurredBgBitmap);
+            bg.setImageBitmap(MediaState.blurredBgBitmap);
             TextView elapsed = root.findViewById(R.id.tuned_elapsed);
             TextView duration = root.findViewById(R.id.tuned_duration);
             ImageView progress = root.findViewById(R.id.tuned_progress_img);
@@ -849,8 +843,8 @@ public class MainActivity extends Activity {
         ((TextView) previewTimePill.findViewById(R.id.clock_time)).setTextColor(accent);
         ((TextView) previewTimePill.findViewById(R.id.clock_zone)).setText(zone);
 
-        ((ImageView) previewGlassClockH.findViewById(R.id.tuned_blurred_bg)).setImageDrawable(null);
-        ((ImageView) previewGlassClockV.findViewById(R.id.tuned_blurred_bg)).setImageDrawable(null);
+        ((ImageView) previewGlassClockH.findViewById(R.id.tuned_blurred_bg)).setImageBitmap(MediaState.blurredBgBitmap);
+        ((ImageView) previewGlassClockV.findViewById(R.id.tuned_blurred_bg)).setImageBitmap(MediaState.squareGlassBgBitmap);
         ((ImageView) previewGlassClockH.findViewById(R.id.glass_clock_digits))
                 .setImageBitmap(MediaState.glassClockHorizontalBitmap);
         ((ImageView) previewGlassClockV.findViewById(R.id.glass_clock_digits))
