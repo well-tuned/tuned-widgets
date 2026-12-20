@@ -25,7 +25,6 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
 
     private static final Class<?>[] ALL_PROVIDERS = new Class<?>[]{
             VinylDiscWidgetProvider.class,
-            VinylBarWidgetProvider.class,
             WideGlassWidgetProvider.class,
             MinimalPillWidgetProvider.class
     };
@@ -43,11 +42,6 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         for (int appWidgetId : appWidgetIds) {
             updateWidgetForStyle(context, appWidgetManager, appWidgetId, getStyle(), getClass());
         }
-    }
-
-    @Override
-    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, android.os.Bundle options) {
-        updateWidgetForStyle(context, manager, id, getStyle(), getClass());
     }
 
     @Override
@@ -85,18 +79,16 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (manager == null) return false;
         int[] vinylIds = manager.getAppWidgetIds(new ComponentName(context, VinylDiscWidgetProvider.class));
-        int[] compactIds = manager.getAppWidgetIds(new ComponentName(context, VinylBarWidgetProvider.class));
         int[] wideIds = manager.getAppWidgetIds(new ComponentName(context, WideGlassWidgetProvider.class));
-        if (vinylIds.length == 0 && compactIds.length == 0 && wideIds.length == 0) return false;
+        if (vinylIds.length == 0 && wideIds.length == 0) return false;
 
-        Bitmap vinyl = vinylIds.length == 0 && compactIds.length == 0 ? null : MediaState.createSpinningVinylBitmap(context);
+        Bitmap vinyl = vinylIds.length == 0 ? null : MediaState.createSpinningVinylBitmap(context);
         Bitmap bar = ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(),
                 MediaState.accentColor, AppPrefs.getMusicBarStyle(context));
         String elapsed = MediaState.formatTime(MediaState.getLivePositionMs());
         boolean changedSecond = !elapsed.equals(lastElapsed);
         lastElapsed = elapsed;
         updateFrame(context, manager, vinylIds, R.layout.widget_tuned_music, vinyl, bar, elapsed, changedSecond);
-        updateFrame(context, manager, compactIds, R.layout.widget_vinyl_bar, vinyl, bar, elapsed, changedSecond);
         updateFrame(context, manager, wideIds, R.layout.widget_wide_glass, null, bar, elapsed, changedSecond);
         return true;
     }
@@ -132,7 +124,6 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
     }
 
     private static int styleForProvider(Class<?> cls) {
-        if (cls == VinylBarWidgetProvider.class) return AppPrefs.STYLE_VINYL_BAR;
         if (cls == WideGlassWidgetProvider.class) {
             return AppPrefs.STYLE_WIDE_GLASS;
         }
@@ -153,9 +144,7 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         int accent = MediaState.accentColor;
 
         int layoutRes;
-        if (style == AppPrefs.STYLE_VINYL_BAR) {
-            layoutRes = R.layout.widget_vinyl_bar;
-        } else if (style == AppPrefs.STYLE_WIDE_GLASS) {
+        if (style == AppPrefs.STYLE_WIDE_GLASS) {
             layoutRes = R.layout.widget_wide_glass;
         } else if (style == AppPrefs.STYLE_MINIMAL_PILL) {
             layoutRes = R.layout.widget_minimal_pill;
@@ -169,7 +158,7 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.tuned_btn_next, createBroadcastPendingIntent(context, providerClass, ACTION_NEXT, appWidgetId, 13 + style * 10));
 
         views.setTextViewText(R.id.tuned_title, MediaState.title);
-        views.setTextColor(R.id.tuned_title, (style == AppPrefs.STYLE_VINYL_DISC || style == AppPrefs.STYLE_VINYL_BAR) ? accent : 0xFFFFFFFF);
+        views.setTextColor(R.id.tuned_title, style == AppPrefs.STYLE_VINYL_DISC ? accent : 0xFFFFFFFF);
         views.setTextViewText(R.id.tuned_artist, MediaState.artist);
 
         Bitmap widgetGlassBg = buildPerWidgetGlassBackground(context, appWidgetId, style, accent);
@@ -217,8 +206,8 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
     }
 
     private static Bitmap buildPerWidgetGlassBackground(Context context, int appWidgetId, int style, int accent) {
-        int outH = style == AppPrefs.STYLE_VINYL_BAR ? 120 : style == AppPrefs.STYLE_MINIMAL_PILL ? 150 : 220;
-        float corner = style == AppPrefs.STYLE_VINYL_BAR ? 60f : style == AppPrefs.STYLE_MINIMAL_PILL ? 75f : 48f;
+        int outH = style == AppPrefs.STYLE_MINIMAL_PILL ? 150 : 220;
+        float corner = style == AppPrefs.STYLE_MINIMAL_PILL ? 75f : 48f;
         return MediaState.buildWidgetGlassBackground(context, style, 640, outH, corner);
     }
 

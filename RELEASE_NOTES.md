@@ -1,10 +1,4 @@
-# Tuned Widgets 1.22.1
-Version code 27. Swipe regression fix following 1.22.0.
+# Tuned Widgets 1.22.2 — rollback
+This is the app source from v1.21.1, restored exactly except for the Android version name and version code (28) so users can install it as an update. It restores the prior widget rendering, blur and swipe behavior and removes the experimental frameless clock / compact 4×1 vinyl changes introduced in 1.22.0 and the 1.22.1 hotfix. No new rendering changes were added.
 
-- Retain discovered glass widget page positions through empty/transitional HyperOS accessibility snapshots.
-- Recover the launcher scan when the swipe ends or its final callback is lost, and explicitly resynchronize the wallpaper renderer.
-- Preserve the local alignment path for legacy or unavailable live renderers. Use actual wallpaper page hints when a launcher has no accessible page indicator.
-- Keep the compact 4×1 Vinyl Bar and frameless optical clock digits introduced in 1.22.0.
-- Same permanent signing certificate and in-place upgrade.
-
-Install with Tuned Wallpaper Manager 1.10.1 for updated live swipe handling. CI includes a page-discovery regression test and verifies the APK signature. Physical launcher/device verification is still required.
+Use with Tuned Wallpaper Manager 1.10.2, which restores its v1.9.0 app source. The original permanent signing certificate and secure signed release workflow remain unchanged. Existing app data stays installed; the newer 4×1 widget type is no longer available. Verify on the device.

@@ -15,21 +15,14 @@ public class WallpaperChangedReceiver extends BroadcastReceiver {
             return;
         }
         String action = intent.getAction();
-        if (SwipeGlass.ACTION_READY.equals(action)) {
-            SwipeGlass.onReady(context, intent);
-            return;
-        }
         boolean changed = ACTION_WALLPAPER_CHANGED.equals(action);
         if (!changed && (!ACTION_WALLPAPER_OFFSET.equals(action)
                 || AppPrefs.getBackdropMode(context) != AppPrefs.BACKDROP_LIQUID_GLASS)) return;
 
         if (intent.getBooleanExtra("dragging", false)) {
-            if (SwipeGlass.hasLivePanels()) WidgetBoundsAccessibilityService.beforeSwipe();
-            else WidgetBoundsAccessibilityService.whileLocalSwipe();
+            WidgetBoundsAccessibilityService.beforeSwipe();
             return;
         }
-        WidgetBoundsAccessibilityService.wallpaperPosition(
-                intent.getIntExtra("page", 1), intent.getIntExtra("count", 1));
         WidgetBoundsAccessibilityService.afterSwipe();
         if (!changed) return;
         PendingResult result = goAsync();

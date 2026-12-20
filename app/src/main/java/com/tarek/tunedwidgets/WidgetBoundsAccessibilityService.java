@@ -33,17 +33,8 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
     }
 
     private boolean moving;
-    private int offsetPage = 1, offsetPageCount = 1;
-
-    static void wallpaperPosition(int page, int count) {
-        if (active != null && page >= 1 && page <= count && count > 1) {
-            active.offsetPage = page;
-            active.offsetPageCount = count;
-        }
-    }
     private final Runnable resumeScanning = () -> {
         moving = false;
-        SwipeGlass.requestResync();
         scanHome();
     };
 
@@ -51,28 +42,13 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         if (active == null) return;
         active.moving = true;
         active.handler.removeCallbacks(active.resumeScanning);
-        // The wallpaper/launcher can drop ACTION_UP or pause offset notifications.
-        // Treat a short silence as a settled swipe, never freeze alignment for 8 seconds.
-        active.handler.postDelayed(active.resumeScanning, 350);
-    }
-
-    static void whileLocalSwipe() {
-        if (active == null) return;
-        // With a legacy wallpaper / rejected live renderer, retain the old local
-        // alignment path rather than suppressing accessibility until a GLASS_READY.
-        active.moving = false;
-        active.handler.removeCallbacks(active.resumeScanning);
-        if (!active.scheduled) {
-            active.scheduled = true;
-            active.handler.postDelayed(active.scan, 130);
-        }
+        active.handler.postDelayed(active.resumeScanning, 8000);
     }
 
     static void afterSwipe() {
         if (active == null) return;
         active.handler.removeCallbacks(active.resumeScanning);
         active.moving = false;
-        SwipeGlass.requestResync();
         active.handler.removeCallbacks(active.settled);
         active.handler.postDelayed(active.settled, 100);
         active.handler.removeCallbacks(active.recheck);
@@ -140,13 +116,6 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int screenW = dm.widthPixels;
         int screenH = dm.heightPixels;
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            android.view.WindowManager wm = getSystemService(android.view.WindowManager.class);
-            if (wm != null) {
-                Rect display = wm.getMaximumWindowMetrics().getBounds();
-                screenW = display.width(); screenH = display.height();
-            }
-        }
         int[] foundCount = new int[]{0};
 
         try {
@@ -157,9 +126,8 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         }
 
         java.util.regex.Matcher position = PAGE.matcher(lastPage);
-        boolean hasPager = position.find();
-        boolean changed = SwipeGlass.sync(this, hasPager ? Math.max(1, Integer.parseInt(position.group(1))) : offsetPage,
-                hasPager ? Math.max(1, Integer.parseInt(position.group(2))) : offsetPageCount, visible);
+        boolean changed = position.find() && SwipeGlass.sync(this, Integer.parseInt(position.group(1)),
+                Integer.parseInt(position.group(2)), visible);
         if (changed || foundCount[0] > 0 || pageChanged) {
             if (pageChanged) {
                 handler.removeCallbacks(settled);
@@ -205,8 +173,8 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
             java.util.regex.Matcher marker = GLASS.matcher(desc);
             Rect bounds = new Rect();
             node.getBoundsInScreen(bounds);
-            if (marker.find() && bounds.left >= 0 && bounds.right <= screenW && bounds.top >= 0
-                    && bounds.bottom <= screenH && bounds.height() > Math.round(24 * getResources().getDisplayMetrics().density)) {
+            if (marker.find() && bounds.left > 0 && bounds.right < screenW && bounds.top >= 0
+                    && bounds.bottom <= screenH && bounds.height() > 60) {
                 int style = Integer.parseInt(marker.group(1));
                 if (root) {
                     int pad = Math.round(4 * getResources().getDisplayMetrics().density);
