@@ -82,7 +82,8 @@ final class SwipeGlass {
         currentPage = page;
         pageCount = Math.max(1, count);
         Map<Integer, Integer> previous = new HashMap<>(pages);
-        pages.entrySet().removeIf(entry -> entry.getValue() > count);
+        pages.entrySet().removeIf(entry -> entry.getValue() > count
+                || (entry.getValue() == page && !visible.containsKey(entry.getKey())));
         for (int style : visible.keySet()) pages.put(style, page);
         if (!live) accepted = new HashSet<>();
         publish(context, changed || !previous.equals(pages));
