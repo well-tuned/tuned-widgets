@@ -143,6 +143,9 @@ public final class MediaState {
         if (AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
                 && wallpaperBitmap != null
                 && !wallpaperBitmap.isRecycled()) {
+            if (SwipeGlass.draws(style)) {
+                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            }
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             int[] autoBounds = AppPrefs.getStyleBounds(context, style);
             int[] cardBounds = AppPrefs.getStyleBounds(context, style + 100);

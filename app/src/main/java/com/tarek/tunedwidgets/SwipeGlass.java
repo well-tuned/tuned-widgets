@@ -1,96 +1,76 @@
 package com.tarek.tunedwidgets;
 
-import android.appwidget.AppWidgetManager;
+import android.app.WallpaperManager;
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
-import android.graphics.Canvas;
-import android.graphics.Matrix;
-import android.graphics.Paint;
-import android.graphics.Shader;
-import android.os.Handler;
-import android.os.Looper;
-import android.util.DisplayMetrics;
-import android.widget.RemoteViews;
-import java.util.concurrent.ConcurrentHashMap;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Rect;
+import java.util.HashMap;
+import java.util.Map;
 
 final class SwipeGlass {
-    private static final ConcurrentHashMap<Integer, SwipeGlass> cards = new ConcurrentHashMap<>();
-    private static final Handler handler = new Handler(Looper.getMainLooper());
-    private static Runnable restore;
-    private static Bitmap source;
-    private static Bitmap texture;
-    private static int radius;
-    private final int style;
-    private final int layout;
+    private static final Map<Integer, Integer> styles = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> pages = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile boolean enabled;
 
-    private SwipeGlass(int style, int layout) {
-        this.style = style;
-        this.layout = layout;
-    }
-
-    static void track(int id, int style, int layout) {
-        cards.put(id, new SwipeGlass(style, layout));
+    static void track(int id, int style) {
+        styles.put(id, style);
     }
 
     static void forget(int[] ids) {
-        for (int id : ids) cards.remove(id);
-    }
-
-    static void cancelRestore() {
-        if (restore != null) handler.removeCallbacks(restore);
-        restore = null;
-    }
-
-    static void scheduleRestore(Context context) {
-        cancelRestore();
-        Context app = context.getApplicationContext();
-        restore = () -> TunedMusicWidgetProvider.refreshAllWidgets(app);
-        handler.postDelayed(restore, 650);
-    }
-
-    // The same screen repeats on adjacent launcher pages. Wrapping the sample
-    // handles incoming and outgoing cards without knowing their page numbers.
-    static void draw(Context context, float travel) {
-        Bitmap photo = MediaState.wallpaperBitmap;
-        if (photo == null || cards.isEmpty()) return;
-        DisplayMetrics dm = context.getResources().getDisplayMetrics();
-        int blur = AppPrefs.getBlurRadius(context);
-        int h = Math.round(240f * dm.heightPixels / dm.widthPixels);
-        if (source != photo || radius != blur || texture.getHeight() != h) {
-            Bitmap preview = Bitmap.createBitmap(240, h, Bitmap.Config.ARGB_8888);
-            float scale = Math.max(240f / photo.getWidth(), (float) h / photo.getHeight());
-            Matrix crop = new Matrix();
-            crop.setScale(scale, scale);
-            crop.postTranslate((240 - photo.getWidth() * scale) / 2f, (h - photo.getHeight() * scale) / 2f);
-            new Canvas(preview).drawBitmap(photo, crop, new Paint(Paint.FILTER_BITMAP_FLAG));
-            texture = blur == 0 ? preview : ArtworkProcessor.fastBoxBlur(preview, Math.min(16, blur), 2);
-            source = photo;
-            radius = blur;
+        for (int id : ids) {
+            Integer style = styles.remove(id);
+            if (style != null) pages.remove(style);
         }
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        cards.forEach((id, card) -> {
-            int[] bounds = AppPrefs.getStyleBounds(context, card.style + 100);
-            if (bounds == null) return;
-            float scale = 240f / dm.widthPixels;
-            int width = Math.max(1, Math.round((bounds[2] - bounds[0]) * scale));
-            int height = Math.max(1, Math.round((bounds[3] - bounds[1]) * scale));
-            Bitmap frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(frame);
-            BitmapShader shader = new BitmapShader(texture, Shader.TileMode.REPEAT, Shader.TileMode.CLAMP);
-            Matrix offset = new Matrix();
-            offset.setTranslate(-bounds[0] * scale - travel * 240, -bounds[1] * scale);
-            shader.setLocalMatrix(offset);
-            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-            paint.setShader(shader);
-            paint.setAlpha(255 - AppPrefs.prefs(context).getInt("transmission", 65) * 255 / 100);
-            float corner = height * (width > height * 3 ? .5f : .21f);
-            canvas.drawRoundRect(0, 0, width, height, corner, corner, paint);
-            canvas.drawBitmap(ArtworkProcessor.createPureIosGlassCardBitmap(width, height, corner,
-                    AppPrefs.getGlassTint(context), AppPrefs.getGlassMaterial(context)), 0, 0, null);
-            RemoteViews patch = new RemoteViews(context.getPackageName(), card.layout);
-            patch.setImageViewBitmap(R.id.tuned_blurred_bg, frame);
-            manager.partiallyUpdateAppWidget(id, patch);
-        });
+    }
+
+    static void disconnect(Context context) {
+        enabled = false;
+        pages.clear();
+        Intent clear = new Intent("com.tarek.tunedwallpaper.GLASS");
+        clear.setPackage("com.tarek.tunedwallpaper");
+        clear.putExtra("panels", new int[0]);
+        context.sendBroadcast(clear, "com.tarek.tunedwallpaper.SYNC");
+        TunedMusicWidgetProvider.refreshAllWidgets(context);
+    }
+
+    static boolean draws(int style) {
+        return enabled && pages.containsKey(style);
+    }
+
+    static boolean sync(Context context, int page, int count, Map<Integer, Rect> visible) {
+        android.app.WallpaperInfo info = WallpaperManager.getInstance(context).getWallpaperInfo();
+        boolean live = android.os.Build.VERSION.SDK_INT >= 33 && info != null && "com.tarek.tunedwallpaper".equals(info.getPackageName())
+                && AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS;
+        boolean changed = enabled != live;
+        enabled = live;
+        Map<Integer, Integer> previous = new HashMap<>(pages);
+        pages.entrySet().removeIf(entry -> entry.getValue() == page || entry.getValue() > count);
+        for (int style : visible.keySet()) pages.put(style, page);
+        int[] data = new int[live ? pages.size() * 6 : 0];
+        int i = 0;
+        if (live) for (Map.Entry<Integer, Integer> entry : pages.entrySet()) {
+            int style = entry.getKey();
+            int[] b = AppPrefs.getStyleBounds(context, style + 100);
+            if (b == null) continue;
+            data[i++] = entry.getValue();
+            for (int coordinate : b) data[i++] = coordinate;
+            data[i++] = style == 2 || style == 5 || style == 8 ? 50 : 21;
+        }
+        Intent intent = new Intent("com.tarek.tunedwallpaper.GLASS");
+        intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+        intent.setPackage("com.tarek.tunedwallpaper");
+        intent.putExtra("page", page).putExtra("count", count).putExtra("panels", java.util.Arrays.copyOf(data, i));
+        intent.putExtra("blur", AppPrefs.getBlurRadius(context));
+        intent.putExtra("bend", AppPrefs.getGlassRefraction(context));
+        intent.putExtra("dispersion", AppPrefs.getGlassDispersion(context));
+        intent.putExtra("tint", AppPrefs.getGlassTint(context));
+        intent.putExtra("frost", AppPrefs.getGlassMaterial(context) == AppPrefs.MATERIAL_REGULAR);
+        SharedPreferences prefs = AppPrefs.prefs(context);
+        for (String key : new String[]{"shade","lens","saturation","contrast","rim","angle","glow","width"}) {
+            if (prefs.contains(key)) intent.putExtra(key, prefs.getInt(key, 0));
+        }
+        context.sendBroadcast(intent, "com.tarek.tunedwallpaper.SYNC");
+        return changed || !previous.equals(pages);
     }
 }

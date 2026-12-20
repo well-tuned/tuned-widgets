@@ -25,19 +25,26 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
 
     @Override public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if (active == this) active = null;
+        if (active == this) {
+            active = null;
+            SwipeGlass.disconnect(this);
+        }
         super.onDestroy();
     }
 
     static void afterSwipe() {
         if (active == null) return;
         active.handler.removeCallbacks(active.settled);
-        active.handler.postDelayed(active.settled, 330);
+        active.handler.postDelayed(active.settled, 100);
+        active.handler.removeCallbacks(active.recheck);
+        active.handler.postDelayed(active.recheck, 1100);
     }
 
     private static volatile boolean calibrationPending = false;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable scan = this::scanHome;
+    private final java.util.Map<Integer, Rect> visible = new java.util.HashMap<>();
+    private static final java.util.regex.Pattern PAGE = java.util.regex.Pattern.compile("([0-9]+)[^0-9]+([0-9]+)");
     private String lastPage = "";
     private boolean pageChanged;
     private static final java.util.regex.Pattern GLASS =
@@ -76,6 +83,7 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         }
     }
 
+    private final Runnable recheck = this::scanHome;
     private final Runnable settled = this::scanHome;
     private boolean scheduled;
     private void scanHome() {
@@ -95,12 +103,16 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         int[] foundCount = new int[]{0};
 
         try {
+            visible.clear();
             scanForWidgets(root, screenW, screenH, foundCount);
         } finally {
             root.recycle();
         }
 
-        if (foundCount[0] > 0 || pageChanged) {
+        java.util.regex.Matcher position = PAGE.matcher(lastPage);
+        boolean changed = position.find() && SwipeGlass.sync(this, Integer.parseInt(position.group(1)),
+                Integer.parseInt(position.group(2)), visible);
+        if (changed || foundCount[0] > 0 || pageChanged) {
             if (pageChanged) {
                 handler.removeCallbacks(settled);
                 handler.postDelayed(settled, 500);
@@ -133,6 +145,14 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         String id = node.getViewIdResourceName();
         boolean root = "com.tarek.tunedwidgets:id/tuned_widget_root".equals(id);
         boolean image = "com.tarek.tunedwidgets:id/tuned_blurred_bg".equals(id);
+        if ("com.tarek.tunedwidgets:id/tuned_card_container".equals(id)) {
+            Rect card = new Rect();
+            node.getBoundsInScreen(card);
+            if (card.left > 0 && card.right < screenW && card.width() > screenW * .5f) {
+                visible.put(AppPrefs.STYLE_VINYL_DISC, card);
+                saveIfChanged(100 + AppPrefs.STYLE_VINYL_DISC, card, screenW, screenH, foundCount);
+            }
+        }
         if ((root || image) && desc != null) {
             java.util.regex.Matcher marker = GLASS.matcher(desc);
             Rect bounds = new Rect();
@@ -144,10 +164,26 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
                     int pad = Math.round(4 * getResources().getDisplayMetrics().density);
                     bounds.inset(pad, pad);
                 }
+                visible.put(style, bounds);
                 saveIfChanged(style + 100, bounds, screenW, screenH, foundCount);
             }
         }
 
+        // HyperOS sometimes exposes only the outer host of a 4x2 music widget.
+        if (desc != null && "Tuned Widgets".contentEquals(desc) && node.getChildCount() == 0 && id == null) {
+            Rect host = new Rect();
+            node.getBoundsInScreen(host);
+            float density = getResources().getDisplayMetrics().density;
+            if (host.width() > screenW * .85f && host.height() > 150 * density
+                    && host.left >= 0 && host.right <= screenW) {
+                int center = host.centerY() - Math.round(8.5f * density);
+                int half = Math.round(44 * density);
+                Rect card = new Rect(host.left + Math.round(65 * density), center - half,
+                        host.right - Math.round(19 * density), center + half);
+                visible.put(AppPrefs.STYLE_VINYL_DISC, card);
+                saveIfChanged(100 + AppPrefs.STYLE_VINYL_DISC, card, screenW, screenH, foundCount);
+            }
+        }
         int childCount = node.getChildCount();
         for (int i = 0; i < childCount; i++) {
             AccessibilityNodeInfo child = node.getChild(i);

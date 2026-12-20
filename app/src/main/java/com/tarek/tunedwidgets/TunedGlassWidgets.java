@@ -167,7 +167,7 @@ public final class TunedGlassWidgets {
 
         views.setContentDescription(R.id.tuned_blurred_bg, "Tuned Glass " + style);
         manager.updateAppWidget(appWidgetId, views);
-        SwipeGlass.track(appWidgetId, style, views.getLayoutId());
+        SwipeGlass.track(appWidgetId, style);
     }
 
     public static void handleAction(Context context, Intent intent) {

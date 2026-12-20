@@ -232,7 +232,7 @@ public class MainActivity extends Activity {
 
         LinearLayout presets = new LinearLayout(this);
         String[] names = {"Crystal", "Frost", "Smoke"};
-        int[][] values = {{1, 70, 30, 5, 132, 4, 32, 78}, {9, 34, 12, 38, 115, 10, 22, 22}, {4, 54, 20, 8, 85, 40, 38, 43}};
+        int[][] values = {{1, 70, 30, 5, 132, 4, 32}, {9, 34, 12, 38, 115, 10, 22}, {4, 54, 20, 8, 85, 40, 38}};
         for (int index = 0; index < names.length; index++) {
             Button preset = new Button(this);
             preset.setText(names[index]);
@@ -246,7 +246,7 @@ public class MainActivity extends Activity {
                 for (int child = 0; child < container.getChildCount(); child++) {
                     if (!(container.getChildAt(child) instanceof SeekBar)) continue;
                     SeekBar bar = (SeekBar) container.getChildAt(child);
-                    if (slider != 4 && slider != 9) {
+                    if (slider != 4 && slider < 8) {
                         bar.setProgress(settings[slider < 4 ? slider : slider - 1]);
                     }
                     slider++;
@@ -303,11 +303,18 @@ public class MainActivity extends Activity {
         opticalSlider(container, "Saturation", "saturation", 220, 120);
         opticalSlider(container, "Shadow", "shade", 70, 8);
         opticalSlider(container, "Lens width", "lens", 50, 28);
-        opticalSlider(container, "Live transparency", "transmission", 90, 65);
         addSlider(container, "Horizontal alignment", 100, AppPrefs.getWallpaperOffsetX(this), "%", val -> {
             AppPrefs.setWallpaperOffsetX(this, val);
             applyGlassChange();
         });
+        opticalSlider(container, "Contrast", "contrast", 180, 100);
+        opticalSlider(container, "Rim light", "rim", 150, 85);
+        addSlider(container, "Light angle", 360, AppPrefs.prefs(this).getInt("angle", 45), "°", value -> {
+            AppPrefs.prefs(this).edit().putInt("angle", value).apply();
+            applyGlassChange();
+        });
+        opticalSlider(container, "Soft rim", "glow", 100, 24);
+        opticalSlider(container, "Soft rim width", "width", 100, 30);
         Button autoAlignBtn = new Button(this);
         autoAlignBtn.setAllCaps(false);
         autoAlignBtn.setTextColor(0xFFFFFFFF);
@@ -392,19 +399,7 @@ public class MainActivity extends Activity {
                 AppPrefs.getGlassTint(this), AppPrefs.getGlassMaterial(this),
                 AppPrefs.getWallpaperOffsetX(this), AppPrefs.getWallpaperOffsetY(this),
                 null, 0, 0, this);
-        android.graphics.Bitmap sample = android.graphics.Bitmap.createBitmap(480, 168, android.graphics.Bitmap.Config.ARGB_8888);
-        android.graphics.Canvas canvas = new android.graphics.Canvas(sample);
-        android.graphics.Path outline = new android.graphics.Path();
-        outline.addRoundRect(0, 0, 480, 168, 42, 42, android.graphics.Path.Direction.CW);
-        canvas.clipPath(outline);
-        int width = Math.round(source.getWidth() * .9f);
-        int height = Math.min(source.getHeight(), Math.round(width * 168f / 480));
-        int x = (source.getWidth() - width) * AppPrefs.getWallpaperOffsetX(this) / 100;
-        int y = (source.getHeight() - height) * AppPrefs.getWallpaperOffsetY(this) / 100;
-        canvas.drawBitmap(source, new android.graphics.Rect(x, y, x + width, y + height),
-                new android.graphics.Rect(0, 0, 480, 168), null);
-        canvas.drawBitmap(glass, 0, 0, null);
-        glassPreview.setImageBitmap(sample);
+        glassPreview.setImageBitmap(glass);
     };
 
     private void opticalSlider(LinearLayout parent, String label, String key, int max, int initial) {

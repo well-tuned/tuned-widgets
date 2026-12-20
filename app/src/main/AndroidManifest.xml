@@ -6,6 +6,7 @@
 
     <uses-permission android:name="com.tarek.tunedwallpaper.SYNC" />
     <queries>
+        <intent><action android:name="android.service.wallpaper.WallpaperService" /></intent>
         <package android:name="com.tarek.tunedwallpaper" />
         <package android:name="app.morphe.android.apps.youtube.music" />
         <package android:name="app.revanced.android.apps.youtube.music" />

@@ -453,7 +453,12 @@ public final class ArtworkProcessor {
         float tintAlpha = (tintPercent / 100f) * (materialMode == AppPrefs.MATERIAL_REGULAR ? 0.50f : 0.22f);
         // Slightly restrained saturation for clean neutral iOS optical glass
         android.content.SharedPreferences optics = AppPrefs.prefs(context);
-        float transmission = optics.getInt("transmission", 65) / 100f;
+        float contrast = optics.getInt("contrast", 100) / 100f;
+        float rimStrength = optics.getInt("rim", 85) / 100f;
+        double angle = Math.toRadians(optics.getInt("angle", 45));
+        float soft = optics.getInt("glow", 24) / 100f;
+        float spread = 1 + optics.getInt("width", 30) * .15f;
+        float lightX = (float) Math.cos(angle), lightY = (float) Math.sin(angle);
         float saturation = optics.getInt("saturation", 120) / 100f;
 
         // Pure neutral iOS tint — never purple or magenta
@@ -479,8 +484,6 @@ public final class ArtworkProcessor {
         contrastDim = Math.min(0.85f, contrastDim + optics.getInt("shade", 8) / 100f);
         float bevelWidth = Math.max(2f, Math.min(optW, optH) * optics.getInt("lens", 28) / 100f);
 
-        float lx = -0.58f;
-        float ly = -0.81f;
 
         for (int y = 0; y < optH; y++) {
             float py = y - halfH + 0.5f;
@@ -539,7 +542,7 @@ public final class ArtworkProcessor {
                 b = b * (1f - tintAlpha) + tintB * tintAlpha;
 
                 // Crisp iOS Fresnel specular rim (sharp bright top-left, soft cool bottom-right bounce)
-                float ndotl = nx * lx + ny * ly;
+                float ndotl = -nx * lightX - ny * lightY;
                 float rimBand = (float) Math.exp(-Math.pow(distInside / 1.9f, 2.0));
                 float innerBand = (float) Math.exp(-Math.pow((distInside - 2.6f) / 2.2f, 2.0));
                 float specPrimary = (float) Math.pow(Math.max(0f, ndotl), 2.8) * rimBand * 0.96f;
@@ -551,15 +554,16 @@ public final class ArtworkProcessor {
 
                 // Whisper of diagonal surface glass reflection
                 float topSheen = clamp01(1f - (y / (optH * 0.46f))) * 0.11f;
-                float addLight = (specPrimary + specBounce + rimGlow + topSheen - outerShade) * 255f;
+                float addLight = (rimStrength * (specPrimary + specBounce + rimGlow)
+                        + soft * .45f * clamp01(1 - distInside / spread) + topSheen - outerShade) * 255f;
+                r = (r - 128) * contrast + 128;
+                g = (g - 128) * contrast + 128;
+                b = (b - 128) * contrast + 128;
 
                 int ir = (int) clamp255(r + addLight);
                 int ig = (int) clamp255(g + addLight);
                 int ib = (int) clamp255(b + addLight);
-                // Keep the rim bright while letting the real launcher wallpaper show through.
-                float opacity = 1f - transmission * (1f - clamp01(rimBand + innerBand * .25f));
-                int ia = Math.round(alphaMask * opacity * 255f);
-
+                int ia = Math.round(alphaMask * 255f);
                 dstPixels[y * optW + x] = (ia << 24) | (ir << 16) | (ig << 8) | ib;
             }
         }
@@ -569,14 +573,6 @@ public final class ArtworkProcessor {
         Bitmap finalOut = Bitmap.createScaledBitmap(optOut, outW, outH, true);
         if (finalOut != optOut) {
             optOut.recycle();
-        }
-        if (transmission > 0f) {
-            Bitmap veil = createPureIosGlassCardBitmap(outW, outH, cornerRadius, tintPercent, materialMode);
-            Paint layer = new Paint();
-            layer.setAlpha(Math.round(255 * transmission));
-            if (!finalOut.isMutable()) finalOut = finalOut.copy(Bitmap.Config.ARGB_8888, true);
-            new Canvas(finalOut).drawBitmap(veil, 0, 0, layer);
-            veil.recycle();
         }
         return finalOut;
     }
@@ -870,7 +866,7 @@ public final class ArtworkProcessor {
         return (alpha << 24) | (color & 0x00FFFFFF);
     }
 
-    static Bitmap fastBoxBlur(Bitmap src, int radius, int passes) {
+    private static Bitmap fastBoxBlur(Bitmap src, int radius, int passes) {
         int w = src.getWidth();
         int h = src.getHeight();
         int[] pix = new int[w * h];

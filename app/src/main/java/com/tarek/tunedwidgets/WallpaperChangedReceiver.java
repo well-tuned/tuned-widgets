@@ -19,26 +19,15 @@ public class WallpaperChangedReceiver extends BroadcastReceiver {
         if (!changed && (!ACTION_WALLPAPER_OFFSET.equals(action)
                 || AppPrefs.getBackdropMode(context) != AppPrefs.BACKDROP_LIQUID_GLASS)) return;
 
-        float travel = intent.getFloatExtra("travel", Float.NaN);
-        if (Float.isFinite(travel)) {
-            SwipeGlass.scheduleRestore(context);
-        } else {
-            SwipeGlass.cancelRestore();
-            WidgetBoundsAccessibilityService.afterSwipe();
-        }
+        WidgetBoundsAccessibilityService.afterSwipe();
+        if (!changed) return;
         PendingResult result = goAsync();
         int revision = sequence.incrementAndGet();
         worker.execute(() -> {
             try {
-                if (changed) {
-                    MediaState.loadWallpaperFromProvider(context);
-                    MediaState.forceRebuild(context);
-                }
+                MediaState.loadWallpaperFromProvider(context);
+                MediaState.forceRebuild(context);
                 if (sequence.get() == revision) {
-                    if (Float.isFinite(travel)) {
-                        SwipeGlass.draw(context, travel);
-                        return;
-                    }
                     TunedMusicWidgetProvider.refreshAllWidgets(context);
                     MainActivity.notifyStateChanged();
                 }
