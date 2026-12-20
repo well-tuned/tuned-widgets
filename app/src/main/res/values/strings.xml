@@ -1,11 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tuned Widgets</string>
+
+    <!-- Music Widgets -->
     <string name="widget_vinyl_name">Music — Vinyl Disc</string>
-    <string name="widget_vinyl_desc">Overlapping vinyl disc with blurred album art or Liquid Glass</string>
+    <string name="widget_vinyl_desc">Overlapping vinyl disc with iOS Liquid Glass</string>
     <string name="widget_wide_name">Music — Wide Glass Bar</string>
     <string name="widget_wide_desc">Wide frosted glass card with square art and progress bar</string>
     <string name="widget_pill_name">Music — Minimal Pill</string>
     <string name="widget_pill_desc">Compact floating music pill bar for 4x1 row</string>
+
+    <!-- Time Widgets -->
+    <string name="widget_digital_clock_name">Time — Digital Glass</string>
+    <string name="widget_digital_clock_desc">Bold frosted glass live clock with date pill</string>
+    <string name="widget_analog_clock_name">Time — Analog Glass</string>
+    <string name="widget_analog_clock_desc">Minimal translucent watch dial for 2x2 tile</string>
+    <string name="widget_time_pill_name">Time — Minimal Pill</string>
+    <string name="widget_time_pill_desc">Sleek floating time &amp; timezone bar for 4x1 row</string>
+
+    <!-- Calendar Widgets -->
+    <string name="widget_calendar_today_name">Calendar — Today Card</string>
+    <string name="widget_calendar_today_desc">iOS-style glass date card with weekday and week number</string>
+    <string name="widget_calendar_month_name">Calendar — Month Grid</string>
+    <string name="widget_calendar_month_desc">Full month glass calendar grid with today highlight</string>
+    <string name="widget_calendar_week_name">Calendar — Week Strip</string>
+    <string name="widget_calendar_week_desc">Compact 7-day frosted glass calendar strip</string>
+
     <string name="accessibility_service_desc">Reads the exact screen position of Tuned Widgets cards on your home screen so Liquid Glass aligns pixel-perfectly with your wallpaper.</string>
 </resources>

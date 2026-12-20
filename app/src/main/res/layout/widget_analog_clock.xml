@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tuned_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="4dp">
+
+    <ImageView
+        android:id="@+id/tuned_blurred_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Tuned Glass Backdrop"
+        android:scaleType="fitXY" />
+
+    <ImageView
+        android:id="@+id/analog_dial_face"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Analog Clock Dial"
+        android:padding="8dp"
+        android:scaleType="fitCenter" />
+
+    <AnalogClock
+        android:id="@+id/analog_clock_hands"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="8dp"
+        android:dial="@drawable/ic_clock_dial_empty"
+        android:hand_hour="@drawable/ic_clock_hand_hour"
+        android:hand_minute="@drawable/ic_clock_hand_minute" />
+</FrameLayout>

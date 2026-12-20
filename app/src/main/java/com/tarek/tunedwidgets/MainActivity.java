@@ -17,6 +17,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.util.Calendar;
 import java.util.List;
 
 public class MainActivity extends Activity {
@@ -31,9 +32,24 @@ public class MainActivity extends Activity {
     private Button grantPermissionBtn;
     private Button openAppBtn;
 
+    private Button tabAll;
+    private Button tabMusic;
+    private Button tabTime;
+    private Button tabCalendar;
+
+    private View sectionMusic;
+    private View sectionTime;
+    private View sectionCalendar;
+
     private View previewVinyl;
     private View previewWide;
     private View previewPill;
+    private View previewDigitalClock;
+    private View previewAnalogClock;
+    private View previewTimePill;
+    private View previewCalToday;
+    private View previewCalMonth;
+    private View previewCalWeek;
 
     public static void notifyStateChanged() {
         MainActivity activity = currentActivity.get();
@@ -56,13 +72,45 @@ public class MainActivity extends Activity {
         grantPermissionBtn = findViewById(R.id.btn_grant_permission);
         openAppBtn = findViewById(R.id.btn_open_ytm);
 
+        tabAll = findViewById(R.id.tab_all);
+        tabMusic = findViewById(R.id.tab_music);
+        tabTime = findViewById(R.id.tab_time);
+        tabCalendar = findViewById(R.id.tab_calendar);
+
+        sectionMusic = findViewById(R.id.section_music);
+        sectionTime = findViewById(R.id.section_time);
+        sectionCalendar = findViewById(R.id.section_calendar);
+
         previewVinyl = findViewById(R.id.preview_vinyl);
         previewWide = findViewById(R.id.preview_wide);
         previewPill = findViewById(R.id.preview_pill);
+        previewDigitalClock = findViewById(R.id.preview_digital_clock);
+        previewAnalogClock = findViewById(R.id.preview_analog_clock);
+        previewTimePill = findViewById(R.id.preview_time_pill);
+        previewCalToday = findViewById(R.id.preview_calendar_today);
+        previewCalMonth = findViewById(R.id.preview_calendar_month);
+        previewCalWeek = findViewById(R.id.preview_calendar_week);
 
-        findViewById(R.id.btn_add_vinyl).setOnClickListener(v -> pinWidget(VinylDiscWidgetProvider.class, "Vinyl Disc"));
-        findViewById(R.id.btn_add_wide).setOnClickListener(v -> pinWidget(WideGlassWidgetProvider.class, "Wide Glass Bar"));
-        findViewById(R.id.btn_add_pill).setOnClickListener(v -> pinWidget(MinimalPillWidgetProvider.class, "Minimal Pill"));
+        // Category tabs
+        tabAll.setOnClickListener(v -> selectCategory(AppPrefs.CATEGORY_ALL));
+        tabMusic.setOnClickListener(v -> selectCategory(AppPrefs.CATEGORY_MUSIC));
+        tabTime.setOnClickListener(v -> selectCategory(AppPrefs.CATEGORY_TIME));
+        tabCalendar.setOnClickListener(v -> selectCategory(AppPrefs.CATEGORY_CALENDAR));
+
+        // Music pin buttons
+        findViewById(R.id.btn_add_vinyl).setOnClickListener(v -> pinWidget(VinylDiscWidgetProvider.class, "Music — Vinyl Disc"));
+        findViewById(R.id.btn_add_wide).setOnClickListener(v -> pinWidget(WideGlassWidgetProvider.class, "Music — Wide Glass Bar"));
+        findViewById(R.id.btn_add_pill).setOnClickListener(v -> pinWidget(MinimalPillWidgetProvider.class, "Music — Minimal Pill"));
+
+        // Time pin buttons
+        findViewById(R.id.btn_add_digital_clock).setOnClickListener(v -> pinWidget(DigitalClockWidgetProvider.class, "Time — Digital Glass"));
+        findViewById(R.id.btn_add_analog_clock).setOnClickListener(v -> pinWidget(AnalogClockWidgetProvider.class, "Time — Analog Glass"));
+        findViewById(R.id.btn_add_time_pill).setOnClickListener(v -> pinWidget(TimePillWidgetProvider.class, "Time — Minimal Pill"));
+
+        // Calendar pin buttons
+        findViewById(R.id.btn_add_cal_month).setOnClickListener(v -> pinWidget(CalendarMonthWidgetProvider.class, "Calendar — Month Grid"));
+        findViewById(R.id.btn_add_cal_today).setOnClickListener(v -> pinWidget(CalendarTodayWidgetProvider.class, "Calendar — Today Card"));
+        findViewById(R.id.btn_add_cal_week).setOnClickListener(v -> pinWidget(CalendarWeekWidgetProvider.class, "Calendar — Week Strip"));
 
         selectAppBtn.setOnClickListener(v -> showTargetAppPicker());
         selectColorBtn.setOnClickListener(v -> showColorPicker());
@@ -75,6 +123,30 @@ public class MainActivity extends Activity {
 
         openAppBtn.setOnClickListener(v -> MediaNotificationListener.openTargetApp(this));
         findViewById(R.id.btn_check_update).setOnClickListener(v -> AppUpdater.checkForUpdates(this));
+
+        applyCategoryUI(AppPrefs.getSelectedCategory(this));
+    }
+
+    private void selectCategory(int category) {
+        AppPrefs.setSelectedCategory(this, category);
+        applyCategoryUI(category);
+    }
+
+    private void applyCategoryUI(int category) {
+        styleTab(tabAll, category == AppPrefs.CATEGORY_ALL);
+        styleTab(tabMusic, category == AppPrefs.CATEGORY_MUSIC);
+        styleTab(tabTime, category == AppPrefs.CATEGORY_TIME);
+        styleTab(tabCalendar, category == AppPrefs.CATEGORY_CALENDAR);
+
+        sectionTime.setVisibility(category == AppPrefs.CATEGORY_ALL || category == AppPrefs.CATEGORY_TIME ? View.VISIBLE : View.GONE);
+        sectionCalendar.setVisibility(category == AppPrefs.CATEGORY_ALL || category == AppPrefs.CATEGORY_CALENDAR ? View.VISIBLE : View.GONE);
+        sectionMusic.setVisibility(category == AppPrefs.CATEGORY_ALL || category == AppPrefs.CATEGORY_MUSIC ? View.VISIBLE : View.GONE);
+    }
+
+    private void styleTab(Button btn, boolean active) {
+        btn.setBackgroundResource(active ? R.drawable.tab_active_bg : R.drawable.tab_inactive_bg);
+        btn.setTextColor(active ? 0xFF0D0F14 : 0xD9FFFFFF);
+        btn.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
     }
 
     private void pinWidget(Class<?> providerClass, String label) {
@@ -83,7 +155,7 @@ public class MainActivity extends Activity {
         if (manager != null && manager.isRequestPinAppWidgetSupported()) {
             manager.requestPinAppWidget(provider, null, null);
         } else {
-            Toast.makeText(this, "Add 'Music — " + label + "' from your home screen widgets picker", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Add '" + label + "' from your home screen widgets picker", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -125,7 +197,7 @@ public class MainActivity extends Activity {
         }
 
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Accent Color")
+                .setTitle("Glass Tint & Accent")
                 .setSingleChoiceItems(AppPrefs.ACCENT_LABELS, checkedItem, (dialog, which) -> {
                     AppPrefs.setAccentMode(this, AppPrefs.ACCENT_VALUES[which]);
                     applyGlassChange();
@@ -140,12 +212,7 @@ public class MainActivity extends Activity {
         if (current == AppPrefs.BACKDROP_ALBUM) {
             boolean loaded = MediaState.loadWallpaperFromProvider(this);
             if (!loaded) {
-                Toast.makeText(this, "Open Tuned WallpaperManager & pick a folder first", Toast.LENGTH_LONG).show();
-                Intent launch = getPackageManager().getLaunchIntentForPackage("com.tarek.tunedwallpaper");
-                if (launch != null) {
-                    startActivity(launch);
-                }
-                return;
+                Toast.makeText(this, "Using pure iOS glass — open Tuned WallpaperManager to link a live wallpaper", Toast.LENGTH_LONG).show();
             }
             AppPrefs.setBackdropMode(this, AppPrefs.BACKDROP_LIQUID_GLASS);
         } else {
@@ -160,9 +227,11 @@ public class MainActivity extends Activity {
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         container.setPadding(pad, pad / 2, pad, pad / 2);
 
-        TextView materialLabel = makeLabel("Material: " + (AppPrefs.getGlassMaterial(this) == AppPrefs.MATERIAL_CLEAR ? "Clear" : "Regular"));
+        TextView materialLabel = makeLabel("Material: " + (AppPrefs.getGlassMaterial(this) == AppPrefs.MATERIAL_CLEAR ? "Clear Glass" : "Regular Frosted"));
         Button materialBtn = new Button(this);
         materialBtn.setAllCaps(false);
+        materialBtn.setTextColor(0xFF0D0F14);
+        materialBtn.setBackgroundResource(R.drawable.btn_primary_bg);
         materialBtn.setText(AppPrefs.getGlassMaterial(this) == AppPrefs.MATERIAL_CLEAR
                 ? "Switch to Regular (Frosted)"
                 : "Switch to Clear (Transparent)");
@@ -171,7 +240,7 @@ public class MainActivity extends Activity {
                     ? AppPrefs.MATERIAL_REGULAR
                     : AppPrefs.MATERIAL_CLEAR;
             AppPrefs.setGlassMaterial(this, next);
-            materialLabel.setText("Material: " + (next == AppPrefs.MATERIAL_CLEAR ? "Clear" : "Regular"));
+            materialLabel.setText("Material: " + (next == AppPrefs.MATERIAL_CLEAR ? "Clear Glass" : "Regular Frosted"));
             materialBtn.setText(next == AppPrefs.MATERIAL_CLEAR
                     ? "Switch to Regular (Frosted)"
                     : "Switch to Clear (Transparent)");
@@ -192,7 +261,7 @@ public class MainActivity extends Activity {
             AppPrefs.setGlassDispersion(this, val);
             applyGlassChange();
         });
-        addSlider(container, "Glass Tint", 100, AppPrefs.getGlassTint(this), "%", val -> {
+        addSlider(container, "Glass Frosting / Tint", 100, AppPrefs.getGlassTint(this), "%", val -> {
             AppPrefs.setGlassTint(this, val);
             applyGlassChange();
         });
@@ -203,6 +272,13 @@ public class MainActivity extends Activity {
 
         Button autoAlignBtn = new Button(this);
         autoAlignBtn.setAllCaps(false);
+        autoAlignBtn.setTextColor(0xFFFFFFFF);
+        autoAlignBtn.setBackgroundResource(R.drawable.btn_secondary_bg);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (int) (46 * getResources().getDisplayMetrics().density)
+        );
+        btnLp.topMargin = (int) (12 * getResources().getDisplayMetrics().density);
         boolean accessOn = WidgetBoundsAccessibilityService.isServiceEnabled(this);
         autoAlignBtn.setText(accessOn
                 ? "Auto-Align Now (Go to Home Screen)"
@@ -220,16 +296,20 @@ public class MainActivity extends Activity {
                 startActivity(home);
             }
         });
-        container.addView(autoAlignBtn);
+        container.addView(autoAlignBtn, btnLp);
 
         Button alignBtn = new Button(this);
         alignBtn.setAllCaps(false);
+        alignBtn.setTextColor(0xFFFFFFFF);
+        alignBtn.setBackgroundResource(R.drawable.btn_secondary_bg);
         alignBtn.setText("Drag on Full Wallpaper to Align");
         alignBtn.setOnClickListener(v -> startActivity(new Intent(this, PositionPickerActivity.class)));
-        container.addView(alignBtn);
+        LinearLayout.LayoutParams btnLp2 = new LinearLayout.LayoutParams(btnLp);
+        btnLp2.topMargin = (int) (8 * getResources().getDisplayMetrics().density);
+        container.addView(alignBtn, btnLp2);
 
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Liquid Glass & Blur Settings")
+                .setTitle("iOS Liquid Glass Optics")
                 .setView(container)
                 .setPositiveButton("Done", null)
                 .show();
@@ -305,34 +385,46 @@ public class MainActivity extends Activity {
         String targetLabel = AppPrefs.getAppDisplayLabel(this, targetPkg);
 
         selectAppBtn.setText("Linked App: " + targetLabel);
-        selectColorBtn.setText("Color: " + AppPrefs.getAccentLabel(AppPrefs.getAccentMode(this)));
-        selectBlurBtn.setText("Glass / Blur: " + AppPrefs.getBlurRadius(this) + "px");
+        selectColorBtn.setText("Tint: " + AppPrefs.getAccentLabel(AppPrefs.getAccentMode(this)));
+        selectBlurBtn.setText("Glass Optics: " + AppPrefs.getBlurRadius(this) + "px");
         int backdrop = AppPrefs.getBackdropMode(this);
-        selectBackdropBtn.setText(backdrop == AppPrefs.BACKDROP_LIQUID_GLASS
-                ? "Backdrop: Liquid Glass (Tuned WallpaperManager)"
-                : "Backdrop: Album Art Blur (Tap for Liquid Glass)");
+        boolean hasWp = MediaState.wallpaperBitmap != null && !MediaState.wallpaperBitmap.isRecycled();
+        if (backdrop == AppPrefs.BACKDROP_LIQUID_GLASS) {
+            selectBackdropBtn.setText(hasWp
+                    ? "Liquid Glass · Linked to Tuned WallpaperManager"
+                    : "Liquid Glass · Pure iOS Frosted Mode");
+        } else {
+            selectBackdropBtn.setText("Backdrop: Album Art Blur (Tap for Liquid Glass)");
+        }
         openAppBtn.setText(targetPkg.isEmpty() ? "Open YouTube Music" : "Open " + targetLabel);
 
         boolean granted = MediaNotificationListener.isPermissionGranted(this);
         if (granted) {
             String source = MediaState.activePackage != null
-                    ? "Connected: " + AppPrefs.getAppDisplayLabel(this, MediaState.activePackage)
-                    : "Ready — play music in " + (targetPkg.isEmpty() ? "your player" : targetLabel);
+                    ? "Music linked · " + AppPrefs.getAppDisplayLabel(this, MediaState.activePackage)
+                    : "iOS Liquid Glass ready · 9 widgets across 3 categories";
             statusText.setText(source);
-            statusText.setTextColor(0xFF4ADE80);
+            statusText.setTextColor(0xFFD6FFE0);
             grantPermissionBtn.setText("Notification Access Granted");
         } else {
-            statusText.setText("Tap 'Grant Notification Access' to link " + (targetPkg.isEmpty() ? "your music app" : targetLabel));
-            statusText.setTextColor(0xFFFFB4C8);
-            grantPermissionBtn.setText("Grant Notification Access");
+            statusText.setText("iOS Liquid Glass ready · Time, Calendar & Music widgets");
+            statusText.setTextColor(0xB8FFFFFF);
+            grantPermissionBtn.setText("Grant Notification Access (for Music)");
         }
 
-        bindPreview(previewVinyl, AppPrefs.STYLE_VINYL_DISC, accent);
-        bindPreview(previewWide, AppPrefs.STYLE_WIDE_GLASS, accent);
-        bindPreview(previewPill, AppPrefs.STYLE_MINIMAL_PILL, accent);
+        // Music previews
+        bindMusicPreview(previewVinyl, AppPrefs.STYLE_VINYL_DISC, accent);
+        bindMusicPreview(previewWide, AppPrefs.STYLE_WIDE_GLASS, accent);
+        bindMusicPreview(previewPill, AppPrefs.STYLE_MINIMAL_PILL, accent);
+
+        // Time previews
+        bindTimePreviews(accent);
+
+        // Calendar previews
+        bindCalendarPreviews(accent);
     }
 
-    private void bindPreview(View root, int style, int accent) {
+    private void bindMusicPreview(View root, int style, int accent) {
         ImageView bg = root.findViewById(R.id.tuned_blurred_bg);
         TextView title = root.findViewById(R.id.tuned_title);
         TextView artist = root.findViewById(R.id.tuned_artist);
@@ -369,5 +461,50 @@ public class MainActivity extends Activity {
                 disc.setImageBitmap(MediaState.createSpinningVinylBitmap(this));
             }
         }
+    }
+
+    private void bindTimePreviews(int accent) {
+        String zone = TunedGlassWidgets.getShortTimeZoneLabel();
+
+        ImageView digitalBg = previewDigitalClock.findViewById(R.id.tuned_blurred_bg);
+        digitalBg.setImageBitmap(MediaState.blurredBgBitmap);
+        ((TextView) previewDigitalClock.findViewById(R.id.clock_time)).setTextColor(accent);
+        ((TextView) previewDigitalClock.findViewById(R.id.clock_zone)).setText(zone);
+
+        ImageView analogBg = previewAnalogClock.findViewById(R.id.tuned_blurred_bg);
+        analogBg.setImageBitmap(MediaState.squareGlassBgBitmap);
+        ((ImageView) previewAnalogClock.findViewById(R.id.analog_dial_face)).setImageBitmap(MediaState.analogDialBitmap);
+
+        ImageView pillBg = previewTimePill.findViewById(R.id.tuned_blurred_bg);
+        pillBg.setImageBitmap(MediaState.blurredPillBgBitmap);
+        ((TextView) previewTimePill.findViewById(R.id.clock_time)).setTextColor(accent);
+        ((TextView) previewTimePill.findViewById(R.id.clock_zone)).setText(zone);
+    }
+
+    private void bindCalendarPreviews(int accent) {
+        Calendar now = Calendar.getInstance();
+
+        ImageView todayBg = previewCalToday.findViewById(R.id.tuned_blurred_bg);
+        todayBg.setImageBitmap(MediaState.squareGlassBgBitmap);
+        ((TextView) previewCalToday.findViewById(R.id.cal_weekday)).setText(TunedGlassWidgets.getWeekdayFullUpper(now));
+        TextView todayNum = previewCalToday.findViewById(R.id.cal_day_number);
+        todayNum.setText(String.valueOf(now.get(Calendar.DAY_OF_MONTH)));
+        todayNum.setTextColor(accent);
+        ((TextView) previewCalToday.findViewById(R.id.cal_month_year)).setText(TunedGlassWidgets.getMonthYearLabel(now));
+        ((TextView) previewCalToday.findViewById(R.id.cal_meta)).setText(TunedGlassWidgets.getWeekMetaLabel(now));
+
+        ImageView monthBg = previewCalMonth.findViewById(R.id.tuned_blurred_bg);
+        monthBg.setImageBitmap(MediaState.blurredBgBitmap);
+        ((TextView) previewCalMonth.findViewById(R.id.cal_month_title)).setText(TunedGlassWidgets.getMonthUpper(now));
+        TextView monthNum = previewCalMonth.findViewById(R.id.cal_day_number);
+        monthNum.setText(String.valueOf(now.get(Calendar.DAY_OF_MONTH)));
+        monthNum.setTextColor(accent);
+        ((TextView) previewCalMonth.findViewById(R.id.cal_weekday)).setText(TunedGlassWidgets.getWeekdayFull(now));
+        ((TextView) previewCalMonth.findViewById(R.id.cal_meta)).setText(TunedGlassWidgets.getYearAndWeekLabel(now));
+        ((ImageView) previewCalMonth.findViewById(R.id.cal_month_grid_img)).setImageBitmap(MediaState.monthGridBitmap);
+
+        ImageView weekBg = previewCalWeek.findViewById(R.id.tuned_blurred_bg);
+        weekBg.setImageBitmap(MediaState.blurredPillBgBitmap);
+        ((ImageView) previewCalWeek.findViewById(R.id.cal_week_strip_img)).setImageBitmap(MediaState.weekStripBitmap);
     }
 }

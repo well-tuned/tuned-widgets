@@ -113,5 +113,90 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/minimal_pill_widget_info" />
         </receiver>
+
+        <!-- Time Widgets -->
+        <receiver
+            android:name=".DigitalClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_digital_clock_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/digital_clock_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".AnalogClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_analog_clock_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/analog_clock_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".TimePillWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_time_pill_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/time_pill_widget_info" />
+        </receiver>
+
+        <!-- Calendar Widgets -->
+        <receiver
+            android:name=".CalendarTodayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_calendar_today_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_today_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CalendarMonthWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_calendar_month_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_month_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CalendarWeekWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_calendar_week_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_week_widget_info" />
+        </receiver>
     </application>
 </manifest>

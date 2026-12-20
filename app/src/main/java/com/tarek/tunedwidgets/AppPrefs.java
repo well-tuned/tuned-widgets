@@ -23,44 +23,62 @@ public final class AppPrefs {
     public static final String KEY_BACKDROP_MODE = "backdrop_mode";
     public static final String KEY_WALLPAPER_OFFSET_Y = "wallpaper_offset_y"; // 0..100 (% of screen height)
     public static final String KEY_WALLPAPER_OFFSET_X = "wallpaper_offset_x"; // 0..100 (% of screen width)
+    public static final String KEY_SELECTED_CATEGORY = "selected_category";
 
     public static final int BACKDROP_ALBUM = 0;
     public static final int BACKDROP_LIQUID_GLASS = 1;
     public static final int MATERIAL_REGULAR = 0;
     public static final int MATERIAL_CLEAR = 1;
 
+    public static final int CATEGORY_ALL = 0;
+    public static final int CATEGORY_MUSIC = 1;
+    public static final int CATEGORY_TIME = 2;
+    public static final int CATEGORY_CALENDAR = 3;
+
     public static final String TARGET_AUTO = "";
 
+    // Music widgets
     public static final int STYLE_VINYL_DISC = 0;
     public static final int STYLE_WIDE_GLASS = 1;
     public static final int STYLE_MINIMAL_PILL = 2;
 
+    // Time widgets
+    public static final int STYLE_DIGITAL_CLOCK = 3;
+    public static final int STYLE_ANALOG_CLOCK = 4;
+    public static final int STYLE_TIME_PILL = 5;
+
+    // Calendar widgets
+    public static final int STYLE_CALENDAR_TODAY = 6;
+    public static final int STYLE_CALENDAR_MONTH = 7;
+    public static final int STYLE_CALENDAR_WEEK = 8;
+
+    // True iOS-inspired neutral & glass accent palette (no heavy purple tint)
     public static final int ACCENT_AUTO = 0;
-    public static final int ACCENT_PINK = 0xFFFF649B;
-    public static final int ACCENT_PURPLE = 0xFFB388FF;
-    public static final int ACCENT_CYAN = 0xFF38BDF8;
-    public static final int ACCENT_EMERALD = 0xFF34D399;
-    public static final int ACCENT_AMBER = 0xFFFBBF24;
     public static final int ACCENT_WHITE = 0xFFFFFFFF;
+    public static final int ACCENT_ICE = 0xFFDCE8F8;
+    public static final int ACCENT_SILVER = 0xFFC7CCD6;
+    public static final int ACCENT_SKY = 0xFF64D2FF;
+    public static final int ACCENT_MINT = 0xFF30D158;
+    public static final int ACCENT_AMBER = 0xFFFFD60A;
 
     public static final int[] ACCENT_VALUES = new int[]{
             ACCENT_AUTO,
-            ACCENT_PINK,
-            ACCENT_PURPLE,
-            ACCENT_CYAN,
-            ACCENT_EMERALD,
-            ACCENT_AMBER,
-            ACCENT_WHITE
+            ACCENT_WHITE,
+            ACCENT_ICE,
+            ACCENT_SILVER,
+            ACCENT_SKY,
+            ACCENT_MINT,
+            ACCENT_AMBER
     };
 
     public static final String[] ACCENT_LABELS = new String[]{
             "Auto",
-            "Pink",
-            "Purple",
-            "Cyan",
-            "Green",
-            "Amber",
-            "White"
+            "Pure Glass",
+            "Ice Mist",
+            "Titanium",
+            "Sky Blue",
+            "Mint",
+            "Amber"
     };
 
     public static final String[] KNOWN_MUSIC_PACKAGES = new String[]{
@@ -109,8 +127,21 @@ public final class AppPrefs {
         prefs(context).edit().putInt(KEY_WIDGET_STYLE, style).apply();
     }
 
+    public static int getSelectedCategory(Context context) {
+        return prefs(context).getInt(KEY_SELECTED_CATEGORY, CATEGORY_ALL);
+    }
+
+    public static void setSelectedCategory(Context context, int category) {
+        prefs(context).edit().putInt(KEY_SELECTED_CATEGORY, category).apply();
+    }
+
     public static int getAccentMode(Context context) {
-        return prefs(context).getInt(KEY_ACCENT_MODE, ACCENT_AUTO);
+        int val = prefs(context).getInt(KEY_ACCENT_MODE, ACCENT_WHITE);
+        // Migrate legacy pink/purple defaults cleanly to neutral iOS glass white.
+        if (val == 0xFFFF649B || val == 0xFFB388FF) {
+            return ACCENT_WHITE;
+        }
+        return val;
     }
 
     public static void setAccentMode(Context context, int colorOrAuto) {
@@ -126,7 +157,7 @@ public final class AppPrefs {
     }
 
     public static int getBackdropMode(Context context) {
-        return prefs(context).getInt(KEY_BACKDROP_MODE, BACKDROP_ALBUM);
+        return prefs(context).getInt(KEY_BACKDROP_MODE, BACKDROP_LIQUID_GLASS);
     }
 
     public static void setBackdropMode(Context context, int mode) {
@@ -134,7 +165,7 @@ public final class AppPrefs {
     }
 
     public static int getBlurRadius(Context context) {
-        return prefs(context).getInt(KEY_BLUR_RADIUS, 12); // 0..25
+        return prefs(context).getInt(KEY_BLUR_RADIUS, 14); // 0..25
     }
 
     public static void setBlurRadius(Context context, int radius) {
@@ -142,7 +173,7 @@ public final class AppPrefs {
     }
 
     public static int getGlassRefraction(Context context) {
-        return prefs(context).getInt(KEY_GLASS_REFRACTION, 65); // 0..100
+        return prefs(context).getInt(KEY_GLASS_REFRACTION, 70); // 0..100
     }
 
     public static void setGlassRefraction(Context context, int value) {
@@ -150,7 +181,7 @@ public final class AppPrefs {
     }
 
     public static int getGlassDispersion(Context context) {
-        return prefs(context).getInt(KEY_GLASS_DISPERSION, 55); // 0..100
+        return prefs(context).getInt(KEY_GLASS_DISPERSION, 40); // 0..100
     }
 
     public static void setGlassDispersion(Context context, int value) {
@@ -158,7 +189,7 @@ public final class AppPrefs {
     }
 
     public static int getGlassTint(Context context) {
-        return prefs(context).getInt(KEY_GLASS_TINT, 30); // 0..100
+        return prefs(context).getInt(KEY_GLASS_TINT, 24); // 0..100
     }
 
     public static void setGlassTint(Context context, int value) {
@@ -246,9 +277,21 @@ public final class AppPrefs {
     public static String getStyleLabel(int style) {
         switch (style) {
             case STYLE_WIDE_GLASS:
-                return "Wide Glass";
+                return "Wide Glass Bar";
             case STYLE_MINIMAL_PILL:
                 return "Minimal Pill";
+            case STYLE_DIGITAL_CLOCK:
+                return "Digital Glass Clock";
+            case STYLE_ANALOG_CLOCK:
+                return "Analog Glass Dial";
+            case STYLE_TIME_PILL:
+                return "Minimal Time Pill";
+            case STYLE_CALENDAR_TODAY:
+                return "Today Glass Card";
+            case STYLE_CALENDAR_MONTH:
+                return "Month Glass Grid";
+            case STYLE_CALENDAR_WEEK:
+                return "Week Glass Strip";
             default:
                 return "Vinyl Disc";
         }
@@ -260,7 +303,7 @@ public final class AppPrefs {
                 return ACCENT_LABELS[i];
             }
         }
-        return "Auto";
+        return "Pure Glass";
     }
 
     public static String getAppDisplayLabel(Context context, String packageName) {

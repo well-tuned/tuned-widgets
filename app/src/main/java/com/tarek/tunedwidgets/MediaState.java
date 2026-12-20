@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.util.DisplayMetrics;
 
 import java.io.InputStream;
 import java.util.Locale;
@@ -15,14 +16,14 @@ public final class MediaState {
             Uri.parse("content://com.tarek.tunedwallpaper.provider/current_wallpaper");
 
     public static volatile String title = "Tuned Widgets";
-    public static volatile String artist = "Play a song in YouTube Music";
+    public static volatile String artist = "Play music to sync live art";
     public static volatile String activePackage = null;
     public static volatile long durationMs = 0L;
     public static volatile long positionMs = 0L;
     public static volatile long lastUpdateElapsedMs = 0L;
     public static volatile boolean isPlaying = false;
     public static volatile float vinylAngle = 0f;
-    public static volatile float liveSwipeX = -1f; // -1 = not receiving live swipe yet
+    public static volatile float liveSwipeX = -1f;
     public static volatile float liveSwipeY = -1f;
     public static volatile int extractedAccentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
     public static volatile int accentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
@@ -32,6 +33,10 @@ public final class MediaState {
     public static volatile Bitmap squareArtBitmap = null;
     public static volatile Bitmap blurredBgBitmap = null;
     public static volatile Bitmap blurredPillBgBitmap = null;
+    public static volatile Bitmap squareGlassBgBitmap = null;
+    public static volatile Bitmap analogDialBitmap = null;
+    public static volatile Bitmap monthGridBitmap = null;
+    public static volatile Bitmap weekStripBitmap = null;
 
     private static int cachedAccent = -1;
     private static int cachedBlurRadius = -1;
@@ -83,6 +88,10 @@ public final class MediaState {
                 && discBitmap != null && !discBitmap.isRecycled()
                 && squareArtBitmap != null && !squareArtBitmap.isRecycled()
                 && blurredPillBgBitmap != null && !blurredPillBgBitmap.isRecycled()
+                && squareGlassBgBitmap != null && !squareGlassBgBitmap.isRecycled()
+                && analogDialBitmap != null && !analogDialBitmap.isRecycled()
+                && monthGridBitmap != null && !monthGridBitmap.isRecycled()
+                && weekStripBitmap != null && !weekStripBitmap.isRecycled()
                 && cachedAccent == desiredAccent
                 && cachedBlurRadius == blurRadius
                 && cachedBackdrop == backdrop
@@ -128,6 +137,65 @@ public final class MediaState {
         rebuildBitmaps(accentColor, blurRadius, backdrop, refraction, dispersion, tint, material, offsetX, offsetY);
     }
 
+    /**
+     * Builds an aligned Liquid Glass card bitmap for any widget style (Music, Time, or Calendar).
+     */
+    public static Bitmap buildWidgetGlassBackground(Context context, int style, int outW, int outH, float corner) {
+        ensureBitmaps(context);
+        if (AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
+                && wallpaperBitmap != null
+                && !wallpaperBitmap.isRecycled()) {
+            DisplayMetrics dm = context.getResources().getDisplayMetrics();
+            int[] autoBounds = AppPrefs.getStyleBounds(context, style);
+            int[] cardBounds = null;
+            if (autoBounds != null && autoBounds.length == 4) {
+                int pad4 = Math.round(4f * dm.density);
+                int left = autoBounds[0] + pad4;
+                int top = autoBounds[1] + pad4;
+                int right = autoBounds[2] - pad4;
+                int bottom = autoBounds[3] - pad4;
+                if (style == AppPrefs.STYLE_VINYL_DISC) {
+                    left += Math.round(46f * dm.density);
+                    int cardH = Math.round(88f * dm.density);
+                    int centerY = (top + bottom) / 2;
+                    top = centerY - cardH / 2;
+                    bottom = centerY + cardH / 2;
+                }
+                cardBounds = new int[]{left, top, right, bottom};
+            }
+            int swipeX = liveSwipeX >= 0f ? Math.round(liveSwipeX * 100f) : AppPrefs.getWallpaperOffsetX(context);
+            int swipeY = liveSwipeY >= 0f ? Math.round(liveSwipeY * 100f) : AppPrefs.getWallpaperOffsetY(context);
+            return ArtworkProcessor.createLiquidGlassCardBitmap(
+                    wallpaperBitmap,
+                    outW,
+                    outH,
+                    corner,
+                    accentColor,
+                    AppPrefs.getBlurRadius(context),
+                    AppPrefs.getGlassRefraction(context),
+                    AppPrefs.getGlassDispersion(context),
+                    AppPrefs.getGlassTint(context),
+                    AppPrefs.getGlassMaterial(context),
+                    swipeX,
+                    swipeY,
+                    cardBounds,
+                    dm.widthPixels,
+                    dm.heightPixels
+            );
+        }
+
+        // Fallback: blurred album art for music, or pure neutral iOS frosted glass for Time/Calendar
+        if (style == AppPrefs.STYLE_VINYL_DISC || style == AppPrefs.STYLE_WIDE_GLASS) {
+            return blurredBgBitmap;
+        }
+        if (style == AppPrefs.STYLE_MINIMAL_PILL) {
+            return blurredPillBgBitmap;
+        }
+        return ArtworkProcessor.createPureIosGlassCardBitmap(
+                outW, outH, corner, AppPrefs.getGlassTint(context), AppPrefs.getGlassMaterial(context)
+        );
+    }
+
     private static void rebuildBitmaps(
             int accent,
             int blurRadius,
@@ -140,26 +208,37 @@ public final class MediaState {
             int offsetY
     ) {
         discBitmap = ArtworkProcessor.createCircularDiscBitmap(rawArt, accent);
-        squareArtBitmap = ArtworkProcessor.createRoundedSquareArtBitmap(rawArt, 220, 32f, accent);
+        squareArtBitmap = ArtworkProcessor.createRoundedSquareArtBitmap(rawArt, 220, 34f, accent);
+        analogDialBitmap = ArtworkProcessor.createAnalogDialBitmap(360, accent);
+        monthGridBitmap = ArtworkProcessor.createCalendarMonthGridBitmap(460, 260, accent);
+        weekStripBitmap = ArtworkProcessor.createCalendarWeekStripBitmap(620, 140, accent);
 
-        Bitmap sourceForGlass = (backdropMode == AppPrefs.BACKDROP_LIQUID_GLASS
-                && wallpaperBitmap != null && !wallpaperBitmap.isRecycled())
-                ? wallpaperBitmap
-                : rawArt;
+        boolean hasWallpaper = (backdropMode == AppPrefs.BACKDROP_LIQUID_GLASS
+                && wallpaperBitmap != null && !wallpaperBitmap.isRecycled());
 
-        if (sourceForGlass != null && !sourceForGlass.isRecycled()) {
+        if (hasWallpaper) {
             blurredBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
-                    sourceForGlass, 640, 220, 44f, accent, blurRadius, refraction, dispersion, tint, material,
+                    wallpaperBitmap, 640, 220, 48f, accent, blurRadius, refraction, dispersion, tint, material,
                     offsetX, offsetY, null, 0, 0
             );
             blurredPillBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
-                    sourceForGlass, 640, 150, 75f, accent, blurRadius, refraction, dispersion, tint, material,
+                    wallpaperBitmap, 640, 150, 75f, accent, blurRadius, refraction, dispersion, tint, material,
                     offsetX, offsetY, null, 0, 0
             );
-        } else {
+            squareGlassBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
+                    wallpaperBitmap, 320, 320, 68f, accent, blurRadius, refraction, dispersion, tint, material,
+                    offsetX, offsetY, null, 0, 0
+            );
+        } else if (rawArt != null && !rawArt.isRecycled() && backdropMode == AppPrefs.BACKDROP_ALBUM) {
             int strength = blurRadius > 14 ? 3 : (blurRadius > 6 ? 2 : 1);
-            blurredBgBitmap = ArtworkProcessor.createBlurredCardBitmap(null, 640, 220, 44f, accent, strength);
-            blurredPillBgBitmap = ArtworkProcessor.createBlurredCardBitmap(null, 640, 150, 75f, accent, strength);
+            blurredBgBitmap = ArtworkProcessor.createBlurredCardBitmap(rawArt, 640, 220, 48f, accent, strength);
+            blurredPillBgBitmap = ArtworkProcessor.createBlurredCardBitmap(rawArt, 640, 150, 75f, accent, strength);
+            squareGlassBgBitmap = ArtworkProcessor.createPureIosGlassCardBitmap(320, 320, 68f, tint, material);
+        } else {
+            // Pure neutral iOS frosted glass when no wallpaper or art is available
+            blurredBgBitmap = ArtworkProcessor.createPureIosGlassCardBitmap(640, 220, 48f, tint, material);
+            blurredPillBgBitmap = ArtworkProcessor.createPureIosGlassCardBitmap(640, 150, 75f, tint, material);
+            squareGlassBgBitmap = ArtworkProcessor.createPureIosGlassCardBitmap(320, 320, 68f, tint, material);
         }
 
         cachedAccent = accent;

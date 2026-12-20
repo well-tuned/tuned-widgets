@@ -88,21 +88,31 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         String viewId = node.getViewIdResourceName();
         boolean isHyperOsContainer = "com.miui.home:id/widget_container".equals(viewId)
                 && desc != null
-                && (desc.toString().contains("Tuned Widgets") || desc.toString().contains("Music —"));
-        boolean isInnerArtNode = desc != null && "Blurred Album Art".contentEquals(desc);
+                && (desc.toString().contains("Tuned Widgets")
+                || desc.toString().contains("Music —")
+                || desc.toString().contains("Time —")
+                || desc.toString().contains("Calendar —"));
+        boolean isInnerArtNode = desc != null
+                && ("Blurred Album Art".contentEquals(desc) || "Tuned Glass Backdrop".contentEquals(desc));
 
         if (isHyperOsContainer || isInnerArtNode) {
             Rect r = new Rect();
             node.getBoundsInScreen(r);
-            if (r.width() >= screenW * 0.35f && r.height() >= 80 && r.left >= 0 && r.top >= 0
+            if (r.width() >= screenW * 0.25f && r.height() >= 80 && r.left >= 0 && r.top >= 0
                     && r.right <= screenW + 16 && r.bottom <= screenH + 16) {
                 float aspect = (float) r.height() / (float) Math.max(1, r.width());
                 if (aspect < 0.30f) {
                     saveIfChanged(AppPrefs.STYLE_MINIMAL_PILL, r, screenW, screenH, foundCount);
+                    saveIfChanged(AppPrefs.STYLE_TIME_PILL, r, screenW, screenH, foundCount);
+                    saveIfChanged(AppPrefs.STYLE_CALENDAR_WEEK, r, screenW, screenH, foundCount);
+                } else if (aspect > 0.72f) {
+                    saveIfChanged(AppPrefs.STYLE_ANALOG_CLOCK, r, screenW, screenH, foundCount);
+                    saveIfChanged(AppPrefs.STYLE_CALENDAR_TODAY, r, screenW, screenH, foundCount);
                 } else {
-                    // Save exact bounds for 4x2 cards (Vinyl Disc & Wide Glass Bar).
                     saveIfChanged(AppPrefs.STYLE_VINYL_DISC, r, screenW, screenH, foundCount);
                     saveIfChanged(AppPrefs.STYLE_WIDE_GLASS, r, screenW, screenH, foundCount);
+                    saveIfChanged(AppPrefs.STYLE_DIGITAL_CLOCK, r, screenW, screenH, foundCount);
+                    saveIfChanged(AppPrefs.STYLE_CALENDAR_MONTH, r, screenW, screenH, foundCount);
                 }
             }
         }

@@ -106,7 +106,7 @@ public class PositionPickerActivity extends Activity {
         Button saveBtn = new Button(this);
         saveBtn.setText("Save Position");
         saveBtn.setAllCaps(false);
-        saveBtn.setTextColor(0xFFFFFFFF);
+        saveBtn.setTextColor(0xFF0D0F14);
         saveBtn.setBackgroundResource(R.drawable.btn_primary_bg);
         saveBtn.setOnClickListener(v -> {
             AppPrefs.setWallpaperOffsetX(this, offsetXPercent);
