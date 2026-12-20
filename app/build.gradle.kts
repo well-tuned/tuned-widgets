@@ -10,15 +10,35 @@ android {
         applicationId = "com.tarek.tunedwidgets"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "1.21.0"
+        versionCode = 25
+        versionName = "1.21.1"
+    }
+
+    // Release signing is deliberately independent from machine-local Android debug keys.
+    // GitHub Actions injects a single shared keystore and password for both Tuned apps.
+    val releaseKeystorePath = providers.environmentVariable("TUNED_RELEASE_KEYSTORE_PATH").orNull
+    val releasePassword = providers.environmentVariable("TUNED_RELEASE_STORE_PASSWORD").orNull
+    val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() && !releasePassword.isNullOrBlank()
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("tunedRelease") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releasePassword
+                keyAlias = "tuned-release"
+                keyPassword = releasePassword
+                storeType = "PKCS12"
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Sign with debug key so the APK installs directly out of the box.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the shared signing secret, Gradle produces an unsigned release.
+            // Never fall back to the local debug key for a distributable APK.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("tunedRelease")
+            }
         }
     }
 
