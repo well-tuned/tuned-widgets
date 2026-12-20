@@ -16,8 +16,32 @@ import android.widget.Toast;
  */
 public class WidgetBoundsAccessibilityService extends AccessibilityService {
 
+    private static WidgetBoundsAccessibilityService active;
+
+    @Override protected void onServiceConnected() {
+        active = this;
+        afterSwipe();
+    }
+
+    @Override public void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        if (active == this) active = null;
+        super.onDestroy();
+    }
+
+    static void afterSwipe() {
+        if (active == null) return;
+        active.handler.removeCallbacks(active.settled);
+        active.handler.postDelayed(active.settled, 330);
+    }
+
     private static volatile boolean calibrationPending = false;
-    private long lastCheckMs = 0L;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable scan = this::scanHome;
+    private String lastPage = "";
+    private boolean pageChanged;
+    private static final java.util.regex.Pattern GLASS =
+            java.util.regex.Pattern.compile("Tuned Glass ([0-9]{1,2})");
 
     public static void requestCalibration() {
         calibrationPending = true;
@@ -45,14 +69,23 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
             return;
         }
 
-        long now = System.currentTimeMillis();
-        if (!calibrationPending && now - lastCheckMs < 1200L) {
-            return;
+        if (pkg == null || !"com.miui.home".contentEquals(pkg) && !pkg.toString().contains("launcher")) return;
+        if (!scheduled) {
+            scheduled = true;
+            handler.postDelayed(scan, 130);
         }
-        lastCheckMs = now;
+    }
 
+    private final Runnable settled = this::scanHome;
+    private boolean scheduled;
+    private void scanHome() {
+        scheduled = false;
+
+        if (android.os.Build.VERSION.SDK_INT >= 33) clearCache();
         AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) {
+        if (root == null || root.getPackageName() == null ||
+                (!"com.miui.home".contentEquals(root.getPackageName())
+                        && !root.getPackageName().toString().contains("launcher"))) {
             return;
         }
 
@@ -67,13 +100,18 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
             root.recycle();
         }
 
-        if (foundCount[0] > 0) {
+        if (foundCount[0] > 0 || pageChanged) {
+            if (pageChanged) {
+                handler.removeCallbacks(settled);
+                handler.postDelayed(settled, 500);
+            }
+            pageChanged = false;
             boolean wasCalibrating = calibrationPending;
             calibrationPending = false;
-            MediaState.forceRebuild(this);
+
             TunedMusicWidgetProvider.refreshAllWidgets(this);
             MainActivity.notifyStateChanged();
-            if (wasCalibrating) {
+            if (wasCalibrating && foundCount[0] > 0) {
                 Toast.makeText(this, "Auto-aligned " + foundCount[0] + " widget(s)!", Toast.LENGTH_SHORT).show();
             }
         }
@@ -85,35 +123,28 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         }
 
         CharSequence desc = node.getContentDescription();
-        String viewId = node.getViewIdResourceName();
-        boolean isHyperOsContainer = "com.miui.home:id/widget_container".equals(viewId)
-                && desc != null
-                && (desc.toString().contains("Tuned Widgets")
-                || desc.toString().contains("Music —")
-                || desc.toString().contains("Time —")
-                || desc.toString().contains("Calendar —"));
-        boolean isInnerArtNode = desc != null
-                && ("Blurred Album Art".contentEquals(desc) || "Tuned Glass Backdrop".contentEquals(desc));
-
-        if (isHyperOsContainer || isInnerArtNode) {
-            Rect r = new Rect();
-            node.getBoundsInScreen(r);
-            if (r.width() >= screenW * 0.25f && r.height() >= 80 && r.left >= 0 && r.top >= 0
-                    && r.right <= screenW + 16 && r.bottom <= screenH + 16) {
-                float aspect = (float) r.height() / (float) Math.max(1, r.width());
-                if (aspect < 0.30f) {
-                    saveIfChanged(AppPrefs.STYLE_MINIMAL_PILL, r, screenW, screenH, foundCount);
-                    saveIfChanged(AppPrefs.STYLE_TIME_PILL, r, screenW, screenH, foundCount);
-                    saveIfChanged(AppPrefs.STYLE_CALENDAR_WEEK, r, screenW, screenH, foundCount);
-                } else if (aspect > 0.72f) {
-                    saveIfChanged(AppPrefs.STYLE_ANALOG_CLOCK, r, screenW, screenH, foundCount);
-                    saveIfChanged(AppPrefs.STYLE_CALENDAR_TODAY, r, screenW, screenH, foundCount);
-                } else {
-                    saveIfChanged(AppPrefs.STYLE_VINYL_DISC, r, screenW, screenH, foundCount);
-                    saveIfChanged(AppPrefs.STYLE_WIDE_GLASS, r, screenW, screenH, foundCount);
-                    saveIfChanged(AppPrefs.STYLE_DIGITAL_CLOCK, r, screenW, screenH, foundCount);
-                    saveIfChanged(AppPrefs.STYLE_CALENDAR_MONTH, r, screenW, screenH, foundCount);
+        if ("com.miui.home".contentEquals(node.getPackageName()) && desc != null
+                && "android.widget.SeekBar".contentEquals(node.getClassName())) {
+            if (!lastPage.contentEquals(desc)) {
+                lastPage = desc.toString();
+                pageChanged = true;
+            }
+        }
+        String id = node.getViewIdResourceName();
+        boolean root = "com.tarek.tunedwidgets:id/tuned_widget_root".equals(id);
+        boolean image = "com.tarek.tunedwidgets:id/tuned_blurred_bg".equals(id);
+        if ((root || image) && desc != null) {
+            java.util.regex.Matcher marker = GLASS.matcher(desc);
+            Rect bounds = new Rect();
+            node.getBoundsInScreen(bounds);
+            if (marker.find() && bounds.left > 0 && bounds.right < screenW && bounds.top >= 0
+                    && bounds.bottom <= screenH && bounds.height() > 60) {
+                int style = Integer.parseInt(marker.group(1));
+                if (root) {
+                    int pad = Math.round(4 * getResources().getDisplayMetrics().density);
+                    bounds.inset(pad, pad);
                 }
+                saveIfChanged(style + 100, bounds, screenW, screenH, foundCount);
             }
         }
 
@@ -135,10 +166,6 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
                 || Math.abs(prev[2] - r.right) > 4
                 || Math.abs(prev[3] - r.bottom) > 4) {
             AppPrefs.saveStyleBounds(this, style, r.left, r.top, r.right, r.bottom);
-            int maxY = Math.max(1, screenH - r.height());
-            int maxX = Math.max(1, screenW - r.width());
-            AppPrefs.setWallpaperOffsetX(this, Math.round((r.left / (float) maxX) * 100f));
-            AppPrefs.setWallpaperOffsetY(this, Math.round((r.top / (float) maxY) * 100f));
             foundCount[0]++;
         }
     }

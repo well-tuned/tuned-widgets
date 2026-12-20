@@ -15,31 +15,41 @@ public class WallpaperChangedReceiver extends BroadcastReceiver {
             return;
         }
         String action = intent.getAction();
-        if (ACTION_WALLPAPER_OFFSET.equals(action)) {
-            float xOffset = intent.getFloatExtra("x_offset", 0.5f);
-            float yOffset = intent.getFloatExtra("y_offset", 0.5f);
-            MediaState.liveSwipeX = Math.max(0f, Math.min(1f, xOffset));
-            MediaState.liveSwipeY = Math.max(0f, Math.min(1f, yOffset));
-            if (AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS) {
-                MediaState.forceRebuild(context);
-                TunedMusicWidgetProvider.refreshAllWidgets(context);
-                MainActivity.notifyStateChanged();
-            }
-            return;
-        }
+        boolean changed = ACTION_WALLPAPER_CHANGED.equals(action);
+        if (!changed && (!ACTION_WALLPAPER_OFFSET.equals(action)
+                || AppPrefs.getBackdropMode(context) != AppPrefs.BACKDROP_LIQUID_GLASS)) return;
 
-        if (ACTION_WALLPAPER_CHANGED.equals(action)) {
-            PendingResult result = goAsync();
-            new Thread(() -> {
-                try {
+        float travel = intent.getFloatExtra("travel", Float.NaN);
+        if (Float.isFinite(travel)) {
+            SwipeGlass.scheduleRestore(context);
+        } else {
+            SwipeGlass.cancelRestore();
+            WidgetBoundsAccessibilityService.afterSwipe();
+        }
+        PendingResult result = goAsync();
+        int revision = sequence.incrementAndGet();
+        worker.execute(() -> {
+            try {
+                if (changed) {
                     MediaState.loadWallpaperFromProvider(context);
                     MediaState.forceRebuild(context);
+                }
+                if (sequence.get() == revision) {
+                    if (Float.isFinite(travel)) {
+                        SwipeGlass.draw(context, travel);
+                        return;
+                    }
                     TunedMusicWidgetProvider.refreshAllWidgets(context);
                     MainActivity.notifyStateChanged();
-                } finally {
-                    result.finish();
                 }
-            }).start();
-        }
+            } finally {
+                result.finish();
+            }
+        });
     }
+
+    private static final java.util.concurrent.ExecutorService worker =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final java.util.concurrent.atomic.AtomicInteger sequence =
+            new java.util.concurrent.atomic.AtomicInteger();
 }

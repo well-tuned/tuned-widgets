@@ -32,6 +32,11 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
     protected abstract int getStyle();
 
     @Override
+    public void onDeleted(Context context, int[] ids) {
+        SwipeGlass.forget(ids);
+    }
+
+    @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
         MediaNotificationListener.requestRefresh(context);
         for (int appWidgetId : appWidgetIds) {
@@ -156,7 +161,9 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
             }
         }
 
+        views.setContentDescription(R.id.tuned_blurred_bg, "Tuned Glass " + style);
         manager.updateAppWidget(appWidgetId, views);
+        SwipeGlass.track(appWidgetId, style, views.getLayoutId());
     }
 
     private static Bitmap buildPerWidgetGlassBackground(Context context, int appWidgetId, int style, int accent) {

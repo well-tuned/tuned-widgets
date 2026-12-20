@@ -22,6 +22,9 @@ public final class TunedGlassWidgets {
     public static final String ACTION_OPEN_CLOCK = "com.tarek.tunedwidgets.ACTION_OPEN_CLOCK";
     public static final String ACTION_OPEN_CALENDAR = "com.tarek.tunedwidgets.ACTION_OPEN_CALENDAR";
 
+    static final int YEAR = 9;
+    static final int MONTH_PROGRESS = 10;
+    static final int WORLD = 11;
     private TunedGlassWidgets() {
     }
 
@@ -30,6 +33,9 @@ public final class TunedGlassWidgets {
         if (manager == null) {
             return;
         }
+        updateProvider(context, manager, YearWidgetProvider.class, YEAR);
+        updateProvider(context, manager, MonthProgressWidgetProvider.class, MONTH_PROGRESS);
+        updateProvider(context, manager, WorldWidgetProvider.class, WORLD);
         updateProvider(context, manager, DigitalClockWidgetProvider.class, AppPrefs.STYLE_DIGITAL_CLOCK);
         updateProvider(context, manager, AnalogClockWidgetProvider.class, AppPrefs.STYLE_ANALOG_CLOCK);
         updateProvider(context, manager, TimePillWidgetProvider.class, AppPrefs.STYLE_TIME_PILL);
@@ -61,6 +67,23 @@ public final class TunedGlassWidgets {
 
         RemoteViews views;
         switch (style) {
+            case WORLD:
+            case YEAR:
+            case MONTH_PROGRESS: {
+                views = new RemoteViews(context.getPackageName(), style == WORLD ? R.layout.widget_world : R.layout.widget_progress);
+                views.setImageViewBitmap(R.id.tuned_blurred_bg,
+                        MediaState.buildWidgetGlassBackground(context, style, 320, 320, 68f));
+                views.setTextViewText(R.id.detail_0, periodTitle(style, now));
+                if (style != WORLD) {
+                    int percent = progress(style, now);
+                    views.setTextViewText(R.id.detail_1, percent + "%");
+                    views.setProgressBar(R.id.period_bar, 100, percent, false);
+                }
+                views.setTextViewText(R.id.detail_2, subtitle(style, now));
+                views.setOnClickPendingIntent(R.id.tuned_widget_root, createOpenIntent(context, providerClass,
+                        style == WORLD ? ACTION_OPEN_CLOCK : ACTION_OPEN_CALENDAR, appWidgetId, 30 + style));
+                break;
+            }
             case AppPrefs.STYLE_DIGITAL_CLOCK: {
                 views = new RemoteViews(context.getPackageName(), R.layout.widget_digital_clock);
                 Bitmap bg = MediaState.buildWidgetGlassBackground(context, style, 640, 220, 48f);
@@ -142,7 +165,9 @@ public final class TunedGlassWidgets {
                 return;
         }
 
+        views.setContentDescription(R.id.tuned_blurred_bg, "Tuned Glass " + style);
         manager.updateAppWidget(appWidgetId, views);
+        SwipeGlass.track(appWidgetId, style, views.getLayoutId());
     }
 
     public static void handleAction(Context context, Intent intent) {
@@ -240,5 +265,36 @@ public final class TunedGlassWidgets {
 
     public static String getYearAndWeekLabel(Calendar cal) {
         return cal.get(Calendar.YEAR) + " · Week " + cal.get(Calendar.WEEK_OF_YEAR);
+    }
+
+    private static int period(int style) {
+        return style == YEAR ? Calendar.DAY_OF_YEAR : Calendar.DAY_OF_MONTH;
+    }
+
+    private static int progress(int style, Calendar now) {
+        int field = period(style);
+        return 100 * (now.get(field) - 1) / now.getActualMaximum(field);
+    }
+
+    private static String periodTitle(int style, Calendar now) {
+        if (style == WORLD) return "LONDON";
+        return style == YEAR ? String.valueOf(now.get(Calendar.YEAR)) : getMonthUpper(now);
+    }
+
+    private static String subtitle(int style, Calendar now) {
+        if (style == WORLD) return "NEW YORK";
+        int field = period(style);
+        return (now.getActualMaximum(field) - now.get(field) + 1) + " days left";
+    }
+
+    static void bindPreview(android.view.View root, int style, Calendar now) {
+        ((android.widget.ImageView) root.findViewById(R.id.tuned_blurred_bg)).setImageBitmap(MediaState.squareGlassBgBitmap);
+        ((android.widget.TextView) root.findViewById(R.id.detail_0)).setText(periodTitle(style, now));
+        ((android.widget.TextView) root.findViewById(R.id.detail_2)).setText(subtitle(style, now));
+        if (style != WORLD) {
+            int percent = progress(style, now);
+            ((android.widget.TextView) root.findViewById(R.id.detail_1)).setText(percent + "%");
+            ((android.widget.ProgressBar) root.findViewById(R.id.period_bar)).setProgress(percent);
+        }
     }
 }

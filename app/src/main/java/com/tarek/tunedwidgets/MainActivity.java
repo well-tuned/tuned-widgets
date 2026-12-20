@@ -87,6 +87,9 @@ public class MainActivity extends Activity {
         previewDigitalClock = findViewById(R.id.preview_digital_clock);
         previewAnalogClock = findViewById(R.id.preview_analog_clock);
         previewTimePill = findViewById(R.id.preview_time_pill);
+        findViewById(R.id.btn_add_year).setOnClickListener(v -> pinWidget(YearWidgetProvider.class, "Year Progress"));
+        findViewById(R.id.btn_add_month_progress).setOnClickListener(v -> pinWidget(MonthProgressWidgetProvider.class, "Month Progress"));
+        findViewById(R.id.btn_add_world).setOnClickListener(v -> pinWidget(WorldWidgetProvider.class, "London · New York"));
         previewCalToday = findViewById(R.id.preview_calendar_today);
         previewCalMonth = findViewById(R.id.preview_calendar_month);
         previewCalWeek = findViewById(R.id.preview_calendar_week);
@@ -227,6 +230,33 @@ public class MainActivity extends Activity {
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         container.setPadding(pad, pad / 2, pad, pad / 2);
 
+        LinearLayout presets = new LinearLayout(this);
+        String[] names = {"Crystal", "Frost", "Smoke"};
+        int[][] values = {{1, 70, 30, 5, 132, 4, 32, 78}, {9, 34, 12, 38, 115, 10, 22, 22}, {4, 54, 20, 8, 85, 40, 38, 43}};
+        for (int index = 0; index < names.length; index++) {
+            Button preset = new Button(this);
+            preset.setText(names[index]);
+            preset.setTextSize(13);
+            preset.setAllCaps(false);
+            preset.setTextColor(0xffefeff4);
+            preset.setBackgroundResource(R.drawable.btn_secondary_bg);
+            int[] settings = values[index];
+            preset.setOnClickListener(v -> {
+                int slider = 0;
+                for (int child = 0; child < container.getChildCount(); child++) {
+                    if (!(container.getChildAt(child) instanceof SeekBar)) continue;
+                    SeekBar bar = (SeekBar) container.getChildAt(child);
+                    if (slider != 4 && slider != 9) {
+                        bar.setProgress(settings[slider < 4 ? slider : slider - 1]);
+                    }
+                    slider++;
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, pad * 2, 1);
+            lp.setMargins(4, 0, 4, 0);
+            presets.addView(preset, lp);
+        }
+        container.addView(presets);
         TextView materialLabel = makeLabel("Material: " + (AppPrefs.getGlassMaterial(this) == AppPrefs.MATERIAL_CLEAR ? "Clear Glass" : "Regular Frosted"));
         Button materialBtn = new Button(this);
         materialBtn.setAllCaps(false);
@@ -253,7 +283,7 @@ public class MainActivity extends Activity {
             AppPrefs.setBlurRadius(this, val);
             applyGlassChange();
         });
-        addSlider(container, "SDF Refraction", 100, AppPrefs.getGlassRefraction(this), "%", val -> {
+        addSlider(container, "Refraction", 100, AppPrefs.getGlassRefraction(this), "%", val -> {
             AppPrefs.setGlassRefraction(this, val);
             applyGlassChange();
         });
@@ -270,6 +300,14 @@ public class MainActivity extends Activity {
             applyGlassChange();
         });
 
+        opticalSlider(container, "Saturation", "saturation", 220, 120);
+        opticalSlider(container, "Shadow", "shade", 70, 8);
+        opticalSlider(container, "Lens width", "lens", 50, 28);
+        opticalSlider(container, "Live transparency", "transmission", 90, 65);
+        addSlider(container, "Horizontal alignment", 100, AppPrefs.getWallpaperOffsetX(this), "%", val -> {
+            AppPrefs.setWallpaperOffsetX(this, val);
+            applyGlassChange();
+        });
         Button autoAlignBtn = new Button(this);
         autoAlignBtn.setAllCaps(false);
         autoAlignBtn.setTextColor(0xFFFFFFFF);
@@ -308,11 +346,72 @@ public class MainActivity extends Activity {
         btnLp2.topMargin = (int) (8 * getResources().getDisplayMetrics().density);
         container.addView(alignBtn, btnLp2);
 
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("iOS Liquid Glass Optics")
-                .setView(container)
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(container);
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setBackgroundColor(0xff191a20);
+        ImageView preview = new ImageView(this);
+        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        preview.setPadding(pad, pad / 2, pad, pad / 2);
+        sheet.addView(preview, -1, pad * 7);
+        sheet.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        glassPreview = preview;
+        if (MediaState.wallpaperBitmap == null) MediaState.loadWallpaperFromProvider(this);
+        applyGlassChange();
+        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Liquid Glass")
+                .setView(sheet)
                 .setPositiveButton("Done", null)
-                .show();
+                .create();
+        dialog.setOnDismissListener(d -> {
+            glassPreview = null;
+            preview.removeCallbacks(renderPreview);
+            applyGlassChange();
+        });
+        dialog.show();
+        dialog.getWindow().setLayout(-1, (int) (getResources().getDisplayMetrics().heightPixels * .86f));
+    }
+
+    private ImageView glassPreview;
+    private final Runnable renderPreview = () -> {
+        if (glassPreview == null) return;
+        android.graphics.Bitmap source = MediaState.wallpaperBitmap;
+        if (source == null) source = MediaState.rawArt;
+        if (source == null) {
+            source = android.graphics.Bitmap.createBitmap(480, 240, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.drawable.GradientDrawable gradient = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xff6432fa, 0xffe87394, 0xff123a83});
+            gradient.setBounds(0, 0, 480, 240);
+            gradient.draw(new android.graphics.Canvas(source));
+        }
+        android.graphics.Bitmap glass = ArtworkProcessor.createLiquidGlassCardBitmap(
+                source, 480, 168, 42f, MediaState.accentColor, AppPrefs.getBlurRadius(this),
+                AppPrefs.getGlassRefraction(this), AppPrefs.getGlassDispersion(this),
+                AppPrefs.getGlassTint(this), AppPrefs.getGlassMaterial(this),
+                AppPrefs.getWallpaperOffsetX(this), AppPrefs.getWallpaperOffsetY(this),
+                null, 0, 0, this);
+        android.graphics.Bitmap sample = android.graphics.Bitmap.createBitmap(480, 168, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(sample);
+        android.graphics.Path outline = new android.graphics.Path();
+        outline.addRoundRect(0, 0, 480, 168, 42, 42, android.graphics.Path.Direction.CW);
+        canvas.clipPath(outline);
+        int width = Math.round(source.getWidth() * .9f);
+        int height = Math.min(source.getHeight(), Math.round(width * 168f / 480));
+        int x = (source.getWidth() - width) * AppPrefs.getWallpaperOffsetX(this) / 100;
+        int y = (source.getHeight() - height) * AppPrefs.getWallpaperOffsetY(this) / 100;
+        canvas.drawBitmap(source, new android.graphics.Rect(x, y, x + width, y + height),
+                new android.graphics.Rect(0, 0, 480, 168), null);
+        canvas.drawBitmap(glass, 0, 0, null);
+        glassPreview.setImageBitmap(sample);
+    };
+
+    private void opticalSlider(LinearLayout parent, String label, String key, int max, int initial) {
+        addSlider(parent, label, max, AppPrefs.prefs(this).getInt(key, initial), "%", value -> {
+            AppPrefs.prefs(this).edit().putInt(key, value).apply();
+            applyGlassChange();
+        });
     }
 
     private interface IntConsumer {
@@ -332,15 +431,15 @@ public class MainActivity extends Activity {
     private void addSlider(LinearLayout parent, String title, int max, int initial, String unit, IntConsumer onChange) {
         TextView label = makeLabel(title + ": " + initial + unit);
         SeekBar bar = new SeekBar(this);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff409cff));
+        bar.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffffffff));
         bar.setMax(max);
         bar.setProgress(initial);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 label.setText(title + ": " + progress + unit);
-                if (fromUser) {
-                    onChange.accept(progress);
-                }
+                onChange.accept(progress);
             }
 
             @Override
@@ -356,6 +455,11 @@ public class MainActivity extends Activity {
     }
 
     private void applyGlassChange() {
+        if (glassPreview != null) {
+            glassPreview.removeCallbacks(renderPreview);
+            glassPreview.postOnAnimation(renderPreview);
+            return;
+        }
         MediaState.forceRebuild(this);
         TunedMusicWidgetProvider.refreshAllWidgets(this);
         updateUI();
@@ -484,6 +588,9 @@ public class MainActivity extends Activity {
     private void bindCalendarPreviews(int accent) {
         Calendar now = Calendar.getInstance();
 
+        TunedGlassWidgets.bindPreview(findViewById(R.id.preview_year), TunedGlassWidgets.YEAR, now);
+        TunedGlassWidgets.bindPreview(findViewById(R.id.preview_month_progress), TunedGlassWidgets.MONTH_PROGRESS, now);
+        TunedGlassWidgets.bindPreview(findViewById(R.id.preview_world), TunedGlassWidgets.WORLD, now);
         ImageView todayBg = previewCalToday.findViewById(R.id.tuned_blurred_bg);
         todayBg.setImageBitmap(MediaState.squareGlassBgBitmap);
         ((TextView) previewCalToday.findViewById(R.id.cal_weekday)).setText(TunedGlassWidgets.getWeekdayFullUpper(now));

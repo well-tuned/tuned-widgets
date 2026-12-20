@@ -354,39 +354,13 @@ public final class ArtworkProcessor {
             int refractionPercent,
             int dispersionPercent,
             int tintPercent,
-            int materialMode
-    ) {
-        return createLiquidGlassCardBitmap(
-                wallpaper, outW, outH, cornerRadius, accentColor,
-                blurRadius, refractionPercent, dispersionPercent, tintPercent, materialMode,
-                50, 50, null, 0, 0
-        );
-    }
-
-    /**
-     * Real iOS 26 style Liquid Glass optical pass:
-     * - Exact CENTER_CROP wallpaper alignment with Tuned WallpaperManager
-     * - Multi-pass backdrop blur with neutral luminance-adaptive frosting (zero purple cast)
-     * - Rounded-rect SDF curved lens refraction
-     * - Subtle RGB chromatic dispersion along the beveled rim
-     * - Crisp directional Fresnel specular rim + outer lens thickness contour
-     */
-    public static Bitmap createLiquidGlassCardBitmap(
-            Bitmap wallpaper,
-            int outW,
-            int outH,
-            float cornerRadius,
-            int accentColor,
-            int blurRadius,
-            int refractionPercent,
-            int dispersionPercent,
-            int tintPercent,
             int materialMode,
-            int offsetXPercent,
-            int offsetYPercent,
+            float offsetXPercent,
+            float offsetYPercent,
             int[] screenBounds,
             int screenW,
-            int screenH
+            int screenH,
+            android.content.Context context
     ) {
         if (wallpaper == null || wallpaper.isRecycled()) {
             return createPureIosGlassCardBitmap(outW, outH, cornerRadius, tintPercent, materialMode);
@@ -397,18 +371,11 @@ public final class ArtworkProcessor {
         int cropX, cropY, cropW, cropH;
 
         if (screenW > 0 && screenH > 0) {
-            float screenAspect = (float) screenW / (float) screenH;
-            float wpAspect = (float) srcW / (float) srcH;
-            int visX = 0, visY = 0, visW = srcW, visH = srcH;
-            if (wpAspect > screenAspect) {
-                visW = Math.max(10, Math.round(srcH * screenAspect));
-                int maxVisX = Math.max(0, srcW - visW);
-                visX = Math.round(maxVisX * (Math.max(0, Math.min(100, offsetXPercent)) / 100f));
-            } else {
-                visH = Math.max(10, Math.round(srcW / screenAspect));
-                int maxVisY = Math.max(0, srcH - visH);
-                visY = Math.round(maxVisY * (Math.max(0, Math.min(100, offsetYPercent)) / 100f));
-            }
+            float scale = Math.max((float) screenW / srcW, (float) screenH / srcH);
+            int visW = Math.round(screenW / scale);
+            int visH = Math.round(screenH / scale);
+            int visX = Math.round((srcW - visW) * offsetXPercent / 100f);
+            int visY = Math.round((srcH - visH) * offsetYPercent / 100f);
 
             if (screenBounds != null && screenBounds.length == 4) {
                 float scaleX = (float) visW / (float) screenW;
@@ -445,7 +412,8 @@ public final class ArtworkProcessor {
         float optCorner = Math.min(cornerRadius / 2f, Math.min(optW, optH) * 0.5f);
 
         Bitmap baseScaled = Bitmap.createScaledBitmap(band, optW, optH, true);
-        if (band != wallpaper) {
+        if (baseScaled == wallpaper) baseScaled = wallpaper.copy(Bitmap.Config.ARGB_8888, false);
+        if (band != wallpaper && band != baseScaled) {
             band.recycle();
         }
 
@@ -484,7 +452,9 @@ public final class ArtworkProcessor {
         float dispersionStrength = (dispersionPercent / 100f) * 3.8f;
         float tintAlpha = (tintPercent / 100f) * (materialMode == AppPrefs.MATERIAL_REGULAR ? 0.50f : 0.22f);
         // Slightly restrained saturation for clean neutral iOS optical glass
-        float saturation = materialMode == AppPrefs.MATERIAL_REGULAR ? 1.18f : 1.28f;
+        android.content.SharedPreferences optics = AppPrefs.prefs(context);
+        float transmission = optics.getInt("transmission", 65) / 100f;
+        float saturation = optics.getInt("saturation", 120) / 100f;
 
         // Pure neutral iOS tint — never purple or magenta
         int tintR, tintG, tintB;
@@ -506,7 +476,8 @@ public final class ArtworkProcessor {
         int[] dstPixels = new int[optW * optH];
         float halfW = optW * 0.5f;
         float halfH = optH * 0.5f;
-        float bevelWidth = Math.max(10f, Math.min(optW, optH) * 0.28f);
+        contrastDim = Math.min(0.85f, contrastDim + optics.getInt("shade", 8) / 100f);
+        float bevelWidth = Math.max(2f, Math.min(optW, optH) * optics.getInt("lens", 28) / 100f);
 
         float lx = -0.58f;
         float ly = -0.81f;
@@ -585,7 +556,9 @@ public final class ArtworkProcessor {
                 int ir = (int) clamp255(r + addLight);
                 int ig = (int) clamp255(g + addLight);
                 int ib = (int) clamp255(b + addLight);
-                int ia = (int) (alphaMask * 255f);
+                // Keep the rim bright while letting the real launcher wallpaper show through.
+                float opacity = 1f - transmission * (1f - clamp01(rimBand + innerBand * .25f));
+                int ia = Math.round(alphaMask * opacity * 255f);
 
                 dstPixels[y * optW + x] = (ia << 24) | (ir << 16) | (ig << 8) | ib;
             }
@@ -596,6 +569,14 @@ public final class ArtworkProcessor {
         Bitmap finalOut = Bitmap.createScaledBitmap(optOut, outW, outH, true);
         if (finalOut != optOut) {
             optOut.recycle();
+        }
+        if (transmission > 0f) {
+            Bitmap veil = createPureIosGlassCardBitmap(outW, outH, cornerRadius, tintPercent, materialMode);
+            Paint layer = new Paint();
+            layer.setAlpha(Math.round(255 * transmission));
+            if (!finalOut.isMutable()) finalOut = finalOut.copy(Bitmap.Config.ARGB_8888, true);
+            new Canvas(finalOut).drawBitmap(veil, 0, 0, layer);
+            veil.recycle();
         }
         return finalOut;
     }
@@ -889,7 +870,7 @@ public final class ArtworkProcessor {
         return (alpha << 24) | (color & 0x00FFFFFF);
     }
 
-    private static Bitmap fastBoxBlur(Bitmap src, int radius, int passes) {
+    static Bitmap fastBoxBlur(Bitmap src, int radius, int passes) {
         int w = src.getWidth();
         int h = src.getHeight();
         int[] pix = new int[w * h];

@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <uses-permission android:name="com.tarek.tunedwallpaper.SYNC" />
     <queries>
         <package android:name="com.tarek.tunedwallpaper" />
         <package android:name="app.morphe.android.apps.youtube.music" />
@@ -71,6 +72,7 @@
 
         <receiver
             android:name=".WallpaperChangedReceiver"
+            android:permission="com.tarek.tunedwallpaper.SYNC"
             android:exported="true">
             <intent-filter>
                 <action android:name="com.tarek.tunedwallpaper.ACTION_WALLPAPER_CHANGED" />
@@ -197,6 +199,48 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/calendar_week_widget_info" />
+        </receiver>
+            <receiver
+            android:name=".YearWidgetProvider"
+            android:exported="true"
+            android:label="Year Progress">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/year_widget_info" />
+        </receiver>
+            <receiver
+            android:name=".MonthProgressWidgetProvider"
+            android:exported="true"
+            android:label="Month Progress">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/month_progress_widget_info" />
+        </receiver>
+            <receiver
+            android:name=".WorldWidgetProvider"
+            android:exported="true"
+            android:label="London · New York">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/world_widget_info" />
         </receiver>
     </application>
 </manifest>

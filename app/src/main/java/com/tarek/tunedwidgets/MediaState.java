@@ -23,8 +23,6 @@ public final class MediaState {
     public static volatile long lastUpdateElapsedMs = 0L;
     public static volatile boolean isPlaying = false;
     public static volatile float vinylAngle = 0f;
-    public static volatile float liveSwipeX = -1f;
-    public static volatile float liveSwipeY = -1f;
     public static volatile int extractedAccentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
     public static volatile int accentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
     public static volatile Bitmap rawArt = null;
@@ -104,7 +102,7 @@ public final class MediaState {
             return;
         }
 
-        rebuildBitmaps(desiredAccent, blurRadius, backdrop, refraction, dispersion, tint, material, offsetX, offsetY);
+        rebuildBitmaps(context, desiredAccent, blurRadius, backdrop, refraction, dispersion, tint, material, offsetX, offsetY);
     }
 
     public static void updateArtwork(Context context, Bitmap art) {
@@ -134,7 +132,7 @@ public final class MediaState {
             loadWallpaperFromProvider(context);
         }
         accentColor = desiredMode == AppPrefs.ACCENT_AUTO ? extractedAccentColor : desiredMode;
-        rebuildBitmaps(accentColor, blurRadius, backdrop, refraction, dispersion, tint, material, offsetX, offsetY);
+        rebuildBitmaps(context, accentColor, blurRadius, backdrop, refraction, dispersion, tint, material, offsetX, offsetY);
     }
 
     /**
@@ -147,7 +145,8 @@ public final class MediaState {
                 && !wallpaperBitmap.isRecycled()) {
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             int[] autoBounds = AppPrefs.getStyleBounds(context, style);
-            int[] cardBounds = null;
+            int[] cardBounds = AppPrefs.getStyleBounds(context, style + 100);
+            if (cardBounds != null) autoBounds = null;
             if (autoBounds != null && autoBounds.length == 4) {
                 int pad4 = Math.round(4f * dm.density);
                 int left = autoBounds[0] + pad4;
@@ -163,8 +162,13 @@ public final class MediaState {
                 }
                 cardBounds = new int[]{left, top, right, bottom};
             }
-            int swipeX = liveSwipeX >= 0f ? Math.round(liveSwipeX * 100f) : AppPrefs.getWallpaperOffsetX(context);
-            int swipeY = liveSwipeY >= 0f ? Math.round(liveSwipeY * 100f) : AppPrefs.getWallpaperOffsetY(context);
+            if (cardBounds == null) {
+                int width = Math.round(dm.widthPixels * 0.9f);
+                int height = Math.min(dm.heightPixels, width * outH / outW);
+                int x = (dm.widthPixels - width) * AppPrefs.getWallpaperOffsetX(context) / 100;
+                int y = (dm.heightPixels - height) * AppPrefs.getWallpaperOffsetY(context) / 100;
+                cardBounds = new int[]{x, y, x + width, y + height};
+            }
             return ArtworkProcessor.createLiquidGlassCardBitmap(
                     wallpaperBitmap,
                     outW,
@@ -176,11 +180,11 @@ public final class MediaState {
                     AppPrefs.getGlassDispersion(context),
                     AppPrefs.getGlassTint(context),
                     AppPrefs.getGlassMaterial(context),
-                    swipeX,
-                    swipeY,
+                    50,
+                    50,
                     cardBounds,
                     dm.widthPixels,
-                    dm.heightPixels
+                    dm.heightPixels, context
             );
         }
 
@@ -197,6 +201,7 @@ public final class MediaState {
     }
 
     private static void rebuildBitmaps(
+            Context context,
             int accent,
             int blurRadius,
             int backdropMode,
@@ -219,15 +224,15 @@ public final class MediaState {
         if (hasWallpaper) {
             blurredBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
                     wallpaperBitmap, 640, 220, 48f, accent, blurRadius, refraction, dispersion, tint, material,
-                    offsetX, offsetY, null, 0, 0
+                    offsetX, offsetY, null, 0, 0, context
             );
             blurredPillBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
                     wallpaperBitmap, 640, 150, 75f, accent, blurRadius, refraction, dispersion, tint, material,
-                    offsetX, offsetY, null, 0, 0
+                    offsetX, offsetY, null, 0, 0, context
             );
             squareGlassBgBitmap = ArtworkProcessor.createLiquidGlassCardBitmap(
                     wallpaperBitmap, 320, 320, 68f, accent, blurRadius, refraction, dispersion, tint, material,
-                    offsetX, offsetY, null, 0, 0
+                    offsetX, offsetY, null, 0, 0, context
             );
         } else if (rawArt != null && !rawArt.isRecycled() && backdropMode == AppPrefs.BACKDROP_ALBUM) {
             int strength = blurRadius > 14 ? 3 : (blurRadius > 6 ? 2 : 1);

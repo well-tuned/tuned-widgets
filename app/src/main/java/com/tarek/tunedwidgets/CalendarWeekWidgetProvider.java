@@ -7,6 +7,11 @@ import android.content.Intent;
 
 public class CalendarWeekWidgetProvider extends AppWidgetProvider {
     @Override
+    public void onDeleted(Context context, int[] ids) {
+        SwipeGlass.forget(ids);
+    }
+
+    @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
         for (int id : appWidgetIds) {
             TunedGlassWidgets.updateWidget(context, appWidgetManager, id, AppPrefs.STYLE_CALENDAR_WEEK, getClass());
