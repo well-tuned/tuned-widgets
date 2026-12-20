@@ -24,9 +24,12 @@ public class WallpaperChangedReceiver extends BroadcastReceiver {
                 || AppPrefs.getBackdropMode(context) != AppPrefs.BACKDROP_LIQUID_GLASS)) return;
 
         if (intent.getBooleanExtra("dragging", false)) {
-            WidgetBoundsAccessibilityService.beforeSwipe();
+            if (SwipeGlass.hasLivePanels()) WidgetBoundsAccessibilityService.beforeSwipe();
+            else WidgetBoundsAccessibilityService.whileLocalSwipe();
             return;
         }
+        WidgetBoundsAccessibilityService.wallpaperPosition(
+                intent.getIntExtra("page", 1), intent.getIntExtra("count", 1));
         WidgetBoundsAccessibilityService.afterSwipe();
         if (!changed) return;
         PendingResult result = goAsync();
