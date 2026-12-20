@@ -1,0 +1,7 @@
+com.tarek.tunedwidgets.app-pngs-0 /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/build/generated/res/pngs/release
+com.tarek.tunedwidgets.app-resValues-1 /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/build/generated/res/resValues/release
+com.tarek.tunedwidgets.app-packageReleaseResources-2 /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
+com.tarek.tunedwidgets.app-packageReleaseResources-3 /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
+com.tarek.tunedwidgets.app-release-4 /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/build/intermediates/merged_res/release/mergeReleaseResources
+com.tarek.tunedwidgets.app-main-5 /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/res
+com.tarek.tunedwidgets.app-release-6 /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/release/res

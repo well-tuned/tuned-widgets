@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Deep neutral titanium-obsidian studio base (zero purple cast) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:centerColor="#FF111318"
+                android:endColor="#FF07080A"
+                android:startColor="#FF1A1D24" />
+        </shape>
+    </item>
+    <!-- Soft cool silver ambient light orb (top-left) so glass visibly refracts -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.18"
+                android:centerY="0.16"
+                android:endColor="#00FFFFFF"
+                android:gradientRadius="320dp"
+                android:startColor="#24DCE6F2"
+                android:type="radial" />
+        </shape>
+    </item>
+    <!-- Subtle warm-silver balance orb (right-mid) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.88"
+                android:centerY="0.48"
+                android:endColor="#00FFFFFF"
+                android:gradientRadius="290dp"
+                android:startColor="#1CE8ECF2"
+                android:type="radial" />
+        </shape>
+    </item>
+    <!-- Soft bottom ambient depth reflection -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.35"
+                android:centerY="0.86"
+                android:endColor="#00FFFFFF"
+                android:gradientRadius="280dp"
+                android:startColor="#18CBD5E1"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

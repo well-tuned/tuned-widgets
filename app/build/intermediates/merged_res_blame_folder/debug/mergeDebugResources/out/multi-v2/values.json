@@ -1,0 +1,45 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.tarek.tunedwidgets.app-mergeDebugResources-2:/values/values.xml",
+            "map": [
+                {
+                    "source": "/home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/res/values/strings.xml",
+                    "from": {
+                        "startLines": "28,2,16,15,24,23,22,21,26,25,14,13,10,9,18,17,6,5,8,7",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "1733,55,889,816,1452,1375,1265,1188,1635,1559,717,642,526,460,1056,986,199,134,358,290",
+                        "endColumns": "189,50,96,72,106,76,109,76,96,75,98,74,88,65,100,69,90,64,101,67",
+                        "endOffsets": "1918,101,981,884,1554,1447,1370,1260,1727,1630,811,712,610,521,1152,1051,285,194,455,353"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,245,296,393,466,573,650,760,837,934,1010,1109,1184,1273,1339,1440,1510,1601,1666,1768",
+                        "endColumns": "189,50,96,72,106,76,109,76,96,75,98,74,88,65,100,69,90,64,101,67",
+                        "endOffsets": "240,291,388,461,568,645,755,832,929,1005,1104,1179,1268,1334,1435,1505,1596,1661,1763,1831"
+                    }
+                },
+                {
+                    "source": "/home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/res/values/styles.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "7",
+                        "endColumns": "12",
+                        "endOffsets": "374"
+                    },
+                    "to": {
+                        "startLines": "22",
+                        "startColumns": "4",
+                        "startOffsets": "1836",
+                        "endLines": "27",
+                        "endColumns": "12",
+                        "endOffsets": "2155"
+                    }
+                }
+            ]
+        }
+    ]
+}

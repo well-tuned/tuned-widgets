@@ -1,0 +1,281 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:2:1-202:12
+INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:2:1-202:12
+INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:2:1-202:12
+INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:2:1-202:12
+	package
+		INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:2:11-69
+uses-permission#android.permission.INTERNET
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:4:5-67
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:4:22-64
+uses-permission#android.permission.REQUEST_INSTALL_PACKAGES
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:5:5-83
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:5:22-80
+queries
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:7:5-19:15
+package#com.tarek.tunedwallpaper
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:8:9-60
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:8:18-57
+package#app.morphe.android.apps.youtube.music
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:9:9-73
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:9:18-70
+package#app.revanced.android.apps.youtube.music
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:10:9-75
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:10:18-72
+package#com.google.android.apps.youtube.music
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:11:9-73
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:11:18-70
+package#vanced.android.apps.youtube.music
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:12:9-69
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:12:18-66
+package#com.spotify.music
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:13:9-53
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:13:18-50
+package#deezer.android.app
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:14:9-54
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:14:18-51
+package#com.soundcloud.android
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:15:9-58
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:15:18-55
+package#com.aspiro.tidal
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:16:9-52
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:16:18-49
+package#com.apple.android.music
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:17:9-59
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:17:18-56
+package#com.anghami
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:18:9-47
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:18:18-44
+application
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:21:5-201:19
+INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:21:5-201:19
+	android:extractNativeLibs
+		INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml
+	android:supportsRtl
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:26:9-36
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:24:9-41
+	android:roundIcon
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:25:9-54
+	android:icon
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:23:9-43
+	android:allowBackup
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:22:9-35
+	android:theme
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:27:9-40
+activity#com.tarek.tunedwidgets.MainActivity
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:29:9-37:20
+	android:launchMode
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:32:13-43
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:31:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:30:13-41
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:33:13-36:29
+action#android.intent.action.MAIN
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:34:17-69
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:34:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:35:17-77
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:35:27-74
+activity#com.tarek.tunedwidgets.PositionPickerActivity
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:39:9-41:40
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:41:13-37
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:40:13-51
+service#com.tarek.tunedwidgets.MediaNotificationListener
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:43:9-51:19
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:46:13-45
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:45:13-36
+	android:permission
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:47:13-87
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:44:13-54
+intent-filter#action:name:android.service.notification.NotificationListenerService
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:48:13-50:29
+action#android.service.notification.NotificationListenerService
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:49:17-99
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:49:25-96
+service#com.tarek.tunedwidgets.WidgetBoundsAccessibilityService
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:53:9-64:19
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:56:13-45
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:55:13-36
+	android:permission
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:57:13-79
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:54:13-61
+intent-filter#action:name:android.accessibilityservice.AccessibilityService
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:58:13-60:29
+action#android.accessibilityservice.AccessibilityService
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:59:17-92
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:59:25-89
+meta-data#android.accessibilityservice
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:61:13-63:65
+	android:resource
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:63:17-62
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:62:17-60
+provider#com.tarek.tunedwidgets.UpdateFileProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:66:9-70:50
+	android:grantUriPermissions
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:70:13-47
+	android:authorities
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:68:13-65
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:69:13-37
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:67:13-47
+receiver#com.tarek.tunedwidgets.WallpaperChangedReceiver
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:72:9-79:20
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:74:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:73:13-53
+intent-filter#action:name:com.tarek.tunedwallpaper.ACTION_WALLPAPER_CHANGED+action:name:com.tarek.tunedwallpaper.ACTION_WALLPAPER_OFFSET
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:75:13-78:29
+action#com.tarek.tunedwallpaper.ACTION_WALLPAPER_CHANGED
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:76:17-92
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:76:25-89
+action#com.tarek.tunedwallpaper.ACTION_WALLPAPER_OFFSET
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:77:17-91
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:77:25-88
+receiver#com.tarek.tunedwidgets.VinylDiscWidgetProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:81:9-91:20
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:84:13-54
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:83:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:82:13-52
+intent-filter#action:name:android.appwidget.action.APPWIDGET_UPDATE
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:85:13-87:29
+action#android.appwidget.action.APPWIDGET_UPDATE
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:86:17-84
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:86:25-81
+meta-data#android.appwidget.provider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:88:13-90:61
+	android:resource
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:90:17-58
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:89:17-58
+receiver#com.tarek.tunedwidgets.WideGlassWidgetProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:93:9-103:20
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:96:13-53
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:95:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:94:13-52
+receiver#com.tarek.tunedwidgets.MinimalPillWidgetProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:105:9-115:20
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:108:13-53
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:107:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:106:13-54
+receiver#com.tarek.tunedwidgets.DigitalClockWidgetProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:118:9-129:20
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:121:13-62
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:120:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:119:13-55
+intent-filter#action:name:android.appwidget.action.APPWIDGET_UPDATE+action:name:android.intent.action.TIMEZONE_CHANGED
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:122:13-125:29
+action#android.intent.action.TIMEZONE_CHANGED
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:124:17-81
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:124:25-78
+receiver#com.tarek.tunedwidgets.AnalogClockWidgetProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:131:9-141:20
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:134:13-61
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:133:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:132:13-54
+receiver#com.tarek.tunedwidgets.TimePillWidgetProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:143:9-154:20
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:146:13-58
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:145:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:144:13-51
+receiver#com.tarek.tunedwidgets.CalendarTodayWidgetProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:157:9-170:20
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:160:13-63
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:159:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:158:13-56
+intent-filter#action:name:android.appwidget.action.APPWIDGET_UPDATE+action:name:android.intent.action.DATE_CHANGED+action:name:android.intent.action.TIMEZONE_CHANGED+action:name:android.intent.action.TIME_SET
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:161:13-166:29
+action#android.intent.action.DATE_CHANGED
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:163:17-77
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:163:25-74
+action#android.intent.action.TIME_SET
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:164:17-73
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:164:25-70
+receiver#com.tarek.tunedwidgets.CalendarMonthWidgetProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:172:9-185:20
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:175:13-63
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:174:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:173:13-56
+receiver#com.tarek.tunedwidgets.CalendarWeekWidgetProvider
+ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:187:9-200:20
+	android:label
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:190:13-62
+	android:exported
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:189:13-36
+	android:name
+		ADDED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml:188:13-55
+uses-sdk
+INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml
+INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/src/main/AndroidManifest.xml

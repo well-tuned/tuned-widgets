@@ -1,0 +1,158 @@
+[
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_tab_inactive_bg.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/tab_inactive_bg.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_glass_studio_bg.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/glass_studio_bg.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_btn_secondary_bg.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/btn_secondary_bg.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_disc_btn_bg.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/disc_btn_bg.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_wide_glass_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/wide_glass_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_clock_hand_hour.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_clock_hand_hour.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_widget_calendar_month.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/widget_calendar_month.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_widget_calendar_today.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/widget_calendar_today.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_launcher.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_launcher.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_calendar_week_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/calendar_week_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_widget_wide_glass.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/widget_wide_glass.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_btn_primary_bg.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/btn_primary_bg.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_glass_pill_badge_bg.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/glass_pill_badge_bg.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_clock_dial_empty.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_clock_dial_empty.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_time_pill_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/time_pill_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_tab_active_bg.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/tab_active_bg.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_next.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_next.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_minimal_pill_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/minimal_pill_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_prev.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_prev.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_widget_analog_clock.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/widget_analog_clock.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_clock_hand_minute.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_clock_hand_minute.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_widget_tuned_music.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/widget_tuned_music.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_tuned_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/tuned_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_widget_calendar_week.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/widget_calendar_week.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_widget_digital_clock.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/widget_digital_clock.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_analog_clock_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/analog_clock_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_digital_clock_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/digital_clock_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_calendar_today_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/calendar_today_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_widget_minimal_pill.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/widget_minimal_pill.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_pause.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_pause.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_widget_bounds_service.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/widget_bounds_service.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/drawable_ic_play.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/drawable/ic_play.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/xml_calendar_month_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/xml/calendar_month_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_widget_time_pill.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/widget_time_pill.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-debug-4:/layout_activity_main.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-6:/layout/activity_main.xml"
+    }
+]

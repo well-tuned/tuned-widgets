@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.tarek.tunedwidgets"
+    android:versionCode="20"
+    android:versionName="1.17.2" >
+
+    <uses-sdk
+        android:minSdkVersion="26"
+        android:targetSdkVersion="35" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="com.tarek.tunedwallpaper.SYNC" />
+
+    <queries>
+        <intent>
+            <action android:name="android.service.wallpaper.WallpaperService" />
+        </intent>
+
+        <package android:name="com.tarek.tunedwallpaper" />
+        <package android:name="app.morphe.android.apps.youtube.music" />
+        <package android:name="app.revanced.android.apps.youtube.music" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="vanced.android.apps.youtube.music" />
+        <package android:name="com.spotify.music" />
+        <package android:name="deezer.android.app" />
+        <package android:name="com.soundcloud.android" />
+        <package android:name="com.aspiro.tidal" />
+        <package android:name="com.apple.android.music" />
+        <package android:name="com.anghami" />
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:extractNativeLibs="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="false"
+        android:theme="@style/AppTheme" >
+        <activity
+            android:name="com.tarek.tunedwidgets.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop" >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.tarek.tunedwidgets.PositionPickerActivity"
+            android:exported="false" />
+
+        <service
+            android:name="com.tarek.tunedwidgets.MediaNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="com.tarek.tunedwidgets.WidgetBoundsAccessibilityService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/widget_bounds_service" />
+        </service>
+
+        <provider
+            android:name="com.tarek.tunedwidgets.UpdateFileProvider"
+            android:authorities="com.tarek.tunedwidgets.updater"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <receiver
+            android:name="com.tarek.tunedwidgets.WallpaperChangedReceiver"
+            android:exported="true"
+            android:permission="com.tarek.tunedwallpaper.SYNC" >
+            <intent-filter>
+                <action android:name="com.tarek.tunedwallpaper.ACTION_WALLPAPER_CHANGED" />
+                <action android:name="com.tarek.tunedwallpaper.ACTION_WALLPAPER_OFFSET" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.VinylDiscWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_vinyl_name" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tuned_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.WideGlassWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_wide_name" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wide_glass_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.MinimalPillWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_pill_name" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/minimal_pill_widget_info" />
+        </receiver>
+
+        <!-- Time Widgets -->
+        <receiver
+            android:name="com.tarek.tunedwidgets.DigitalClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_digital_clock_name" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/digital_clock_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.AnalogClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_analog_clock_name" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/analog_clock_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.TimePillWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_time_pill_name" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/time_pill_widget_info" />
+        </receiver>
+
+        <!-- Calendar Widgets -->
+        <receiver
+            android:name="com.tarek.tunedwidgets.CalendarTodayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_calendar_today_name" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_today_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.CalendarMonthWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_calendar_month_name" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_month_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.CalendarWeekWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_calendar_week_name" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_week_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.YearWidgetProvider"
+            android:exported="true"
+            android:label="Year Progress" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/year_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.MonthProgressWidgetProvider"
+            android:exported="true"
+            android:label="Month Progress" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/month_progress_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.tarek.tunedwidgets.WorldWidgetProvider"
+            android:exported="true"
+            android:label="London · New York" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/world_widget_info" />
+        </receiver>
+    </application>
+
+</manifest>

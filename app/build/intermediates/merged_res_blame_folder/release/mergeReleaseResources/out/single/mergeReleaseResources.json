@@ -1,0 +1,274 @@
+[
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_digital_clock_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/digital_clock_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_calendar_today.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_calendar_today.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_progress.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_progress.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_launcher_background.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_minimal_pill_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/minimal_pill_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_next.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_next.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_calendar_today.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_calendar_today.png"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_calendar_today_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/calendar_today_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_tuned_music.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_tuned_music.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_tuned_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/tuned_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_clock_dial_empty.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_clock_dial_empty.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_world_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/world_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_analog_clock.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_analog_clock.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_digital_clock_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/digital_clock_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_tuned.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_tuned.png"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_minimal_pill.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_minimal_pill.png"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_analog_clock_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/analog_clock_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_calendar_month_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/calendar_month_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_wide_glass.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_wide_glass.png"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_calendar_today_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/calendar_today_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_world_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/world_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_month_progress.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_month_progress.png"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_world.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_world.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_year_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/year_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_glass_studio_bg.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/glass_studio_bg.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_digital_clock.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_digital_clock.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_calendar_week_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/calendar_week_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_calendar_week.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_calendar_week.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_wide_glass.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_wide_glass.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_clock_hand_minute.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_clock_hand_minute.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_play.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_play.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_time_pill.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_time_pill.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_calendar_week.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_calendar_week.png"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_digital_clock.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_digital_clock.png"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_prev.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_prev.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_time_pill.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_time_pill.png"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_time_pill_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/time_pill_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_minimal_pill.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_minimal_pill.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_wide_glass_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/wide_glass_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_glass_pill_badge_bg.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/glass_pill_badge_bg.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_month_progress_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/month_progress_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_time_pill_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/time_pill_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_analog_clock.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_analog_clock.png"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_btn_primary_bg.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/btn_primary_bg.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_launcher.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_launcher.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_widget_calendar_month.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/widget_calendar_month.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_clock_hand_hour.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_clock_hand_hour.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_wide_glass_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/wide_glass_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/layout_activity_main.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/layout/activity_main.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_month_progress_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/month_progress_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_tab_inactive_bg.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/tab_inactive_bg.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_ic_pause.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/ic_pause.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_analog_clock_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/analog_clock_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_calendar_month_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/calendar_month_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_world.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_world.png"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_tab_active_bg.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/tab_active_bg.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_btn_secondary_bg.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/btn_secondary_bg.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_calendar_month.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_calendar_month.png"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/drawable_disc_btn_bg.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/drawable/disc_btn_bg.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_year_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/year_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_tuned_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/tuned_widget_info.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/xml_minimal_pill_widget_info.xml.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/xml/minimal_pill_widget_info.xml"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_widget_bounds_service.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/widget_bounds_service.xml"
+    },
+    {
+        "merged": "com.tarek.tunedwidgets.app-release-4:/drawable-nodpi_preview_year.png.flat",
+        "source": "com.tarek.tunedwidgets.app-main-5:/drawable-nodpi/preview_year.png"
+    },
+    {
+        "merged": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-release-4:/xml_calendar_week_widget_info.xml.flat",
+        "source": "/home/tito/.gradle/daemon/8.13/com.tarek.tunedwidgets.app-main-5:/xml/calendar_week_widget_info.xml"
+    }
+]

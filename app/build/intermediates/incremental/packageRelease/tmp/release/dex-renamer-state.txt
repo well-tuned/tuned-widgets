@@ -1,0 +1,4 @@
+#Sun Dec 20 15:19:21 EET 2026
+base.0=/home/tito/Documents/Codex/2026-12-20/acce/work/tuned-widgets/app/build/intermediates/dex/release/mergeDexRelease/classes.dex
+renamed.0=classes.dex
+path.0=classes.dex
