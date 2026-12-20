@@ -8,7 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * Lightweight, permission-free minute ticker for frameless Liquid Glass clock widgets.
+ * Lightweight, permission-free minute ticker for Liquid Glass clocks and period progress widgets.
  * Uses setAndAllowWhileIdle(RTC) so no exact-alarm permission is required.
  */
 public final class ClockTickScheduler {
@@ -26,7 +26,9 @@ public final class ClockTickScheduler {
         }
         int[] h = manager.getAppWidgetIds(new ComponentName(context, GlassClockHorizontalWidgetProvider.class));
         int[] v = manager.getAppWidgetIds(new ComponentName(context, GlassClockVerticalWidgetProvider.class));
-        return (h != null && h.length > 0) || (v != null && v.length > 0);
+        int[] day = manager.getAppWidgetIds(new ComponentName(context, DayProgressWidgetProvider.class));
+        int[] week = manager.getAppWidgetIds(new ComponentName(context, WeekProgressWidgetProvider.class));
+        return h.length > 0 || v.length > 0 || day.length > 0 || week.length > 0;
     }
 
     public static void scheduleNextTick(Context context) {

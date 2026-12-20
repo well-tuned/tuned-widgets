@@ -23,7 +23,10 @@ public final class MediaState {
     public static volatile long positionMs = 0L;
     public static volatile long lastUpdateElapsedMs = 0L;
     public static volatile boolean isPlaying = false;
-    public static volatile float vinylAngle = 0f;
+    private static volatile float vinylPausedAngle = 0f;
+    private static volatile long vinylStartedAt = 0L;
+    public static volatile float playbackSpeed = 1f;
+    private static volatile Bitmap vinylFrameSource;
     public static volatile int extractedAccentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
     public static volatile int accentColor = ArtworkProcessor.DEFAULT_ACCENT_COLOR;
     public static volatile Bitmap rawArt = null;
@@ -162,12 +165,13 @@ public final class MediaState {
      */
     public static Bitmap buildWidgetGlassBackground(Context context, int style, int outW, int outH, float corner) {
         ensureBitmaps(context);
+        if (AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS && SwipeGlass.draws(style)) {
+            // The companion live wallpaper draws this panel in real time during launcher swipes.
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        }
         if (AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
                 && wallpaperBitmap != null
                 && !wallpaperBitmap.isRecycled()) {
-            if (SwipeGlass.draws(style)) {
-                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
-            }
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             int[] autoBounds = AppPrefs.getStyleBounds(context, style);
             int[] cardBounds = AppPrefs.getStyleBounds(context, style + 100);
@@ -226,24 +230,14 @@ public final class MediaState {
     }
 
     /**
-     * Builds a frameless Liquid Glass clock bitmap directly from the aligned wallpaper (or pure optical sheen fallback).
+     * Render only the clock glyphs. The shared panel handles live wallpaper refraction.
+     * Never bake a static wallpaper crop into the foreground during launcher swipes.
      */
     public static Bitmap buildGlassClockBitmap(Context context, int style, int outW, int outH, String[] lines) {
         ensureBitmaps(context);
-        boolean useWallpaper = AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
-                && wallpaperBitmap != null
-                && !wallpaperBitmap.isRecycled();
-        DisplayMetrics dm = context.getResources().getDisplayMetrics();
-        int[] cardBounds = useWallpaper ? AppPrefs.getStyleBounds(context, style + 100) : null;
-        if (useWallpaper && cardBounds == null) {
-            int[] autoBounds = AppPrefs.getStyleBounds(context, style);
-            if (autoBounds != null && autoBounds.length == 4) {
-                cardBounds = autoBounds;
-            }
-        }
         boolean isVertical = lines != null && lines.length > 1;
         return ArtworkProcessor.createLiquidGlassClockBitmap(
-                useWallpaper ? wallpaperBitmap : null,
+                null,
                 outW,
                 outH,
                 lines,
@@ -253,9 +247,9 @@ public final class MediaState {
                 AppPrefs.getGlassTint(context),
                 AppPrefs.getGlassMaterial(context),
                 accentColor,
-                cardBounds,
-                dm.widthPixels,
-                dm.heightPixels,
+                null,
+                0,
+                0,
                 AppPrefs.getWallpaperOffsetX(context),
                 AppPrefs.getWallpaperOffsetY(context),
                 isVertical ? AppPrefs.getVClockFont(context) : AppPrefs.VCLOCK_FONT_SANS_BLACK,
@@ -278,6 +272,9 @@ public final class MediaState {
             int offsetY
     ) {
         discBitmap = ArtworkProcessor.createCircularDiscBitmap(rawArt, accent);
+        Bitmap vinyl = ArtworkProcessor.createCircularDiscBitmap(rawArt, accent, 0f, true);
+        vinylFrameSource = Bitmap.createScaledBitmap(vinyl, 192, 192, true);
+        if (vinylFrameSource != vinyl) vinyl.recycle();
         squareArtBitmap = ArtworkProcessor.createRoundedSquareArtBitmap(rawArt, 220, 34f, accent);
         analogDialBitmap = ArtworkProcessor.createAnalogDialBitmap(360, accent);
         monthGridBitmap = ArtworkProcessor.createCalendarMonthGridBitmap(460, 260, accent);
@@ -313,7 +310,7 @@ public final class MediaState {
         }
 
         Calendar now = Calendar.getInstance();
-        Bitmap clockWallpaper = hasWallpaper ? wallpaperBitmap : null;
+        Bitmap clockWallpaper = null;
         int hClockSize = AppPrefs.getHClockSize(context);
         int hClockSpacing = AppPrefs.getHClockSpacing(context);
         int vClockSize = AppPrefs.getVClockSize(context);
@@ -377,14 +374,45 @@ public final class MediaState {
         cachedVClockGap = vClockGap;
     }
 
+    /** A monotonic animation clock, independent of frame delivery and track seeks. */
+    public static float getVinylAngle() {
+        long startedAt = vinylStartedAt;
+        long elapsed = startedAt == 0L ? 0L : Math.max(0L, SystemClock.elapsedRealtime() - startedAt);
+        return (vinylPausedAngle + elapsed * 0.018f) % 360f;
+    }
+
+    public static void setPlaying(boolean playing) {
+        if (playing == isPlaying) return;
+        if (playing) {
+            vinylStartedAt = SystemClock.elapsedRealtime();
+        } else {
+            vinylPausedAngle = getVinylAngle();
+            vinylStartedAt = 0L;
+        }
+        isPlaying = playing;
+    }
+
     public static Bitmap createSpinningVinylBitmap(Context context) {
-        return ArtworkProcessor.createCircularDiscBitmap(rawArt, accentColor, vinylAngle, true);
+        Bitmap source = vinylFrameSource;
+        if (source == null || source.isRecycled()) {
+            return ArtworkProcessor.createCircularDiscBitmap(rawArt, accentColor, getVinylAngle(), true);
+        }
+        Bitmap frame = Bitmap.createBitmap(source.getWidth(), source.getHeight(), Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(frame);
+        canvas.rotate(getVinylAngle(), frame.getWidth() / 2f, frame.getHeight() / 2f);
+        canvas.drawBitmap(source, 0f, 0f,
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG));
+        return frame;
+    }
+
+    static Bitmap getVinylFrameSource() {
+        return vinylFrameSource;
     }
 
     public static long getLivePositionMs() {
         long pos = positionMs;
         if (isPlaying && lastUpdateElapsedMs > 0L) {
-            pos += Math.max(0L, SystemClock.elapsedRealtime() - lastUpdateElapsedMs);
+            pos += (long) (Math.max(0L, SystemClock.elapsedRealtime() - lastUpdateElapsedMs) * playbackSpeed);
         }
         if (durationMs > 0L) {
             pos = Math.min(durationMs, pos);
