@@ -50,6 +50,10 @@ public final class MediaState {
     private static int cachedOffsetX = -1;
     private static int cachedOffsetY = -1;
     private static int cachedMinute = -1;
+    private static int cachedHClockSize = -1;
+    private static int cachedHClockSpacing = -1;
+    private static int cachedVClockSize = -1;
+    private static int cachedVClockGap = -1;
 
     private MediaState() {
     }
@@ -88,6 +92,10 @@ public final class MediaState {
         }
 
         int currentMinute = Calendar.getInstance().get(Calendar.MINUTE);
+        int hClockSize = AppPrefs.getHClockSize(context);
+        int hClockSpacing = AppPrefs.getHClockSpacing(context);
+        int vClockSize = AppPrefs.getVClockSize(context);
+        int vClockGap = AppPrefs.getVClockGap(context);
         if (blurredBgBitmap != null && !blurredBgBitmap.isRecycled()
                 && discBitmap != null && !discBitmap.isRecycled()
                 && squareArtBitmap != null && !squareArtBitmap.isRecycled()
@@ -108,7 +116,11 @@ public final class MediaState {
                 && cachedMaterial == material
                 && cachedOffsetX == offsetX
                 && cachedOffsetY == offsetY
-                && cachedMinute == currentMinute) {
+                && cachedMinute == currentMinute
+                && cachedHClockSize == hClockSize
+                && cachedHClockSpacing == hClockSpacing
+                && cachedVClockSize == vClockSize
+                && cachedVClockGap == vClockGap) {
             return;
         }
 
@@ -247,7 +259,9 @@ public final class MediaState {
                 AppPrefs.getWallpaperOffsetX(context),
                 AppPrefs.getWallpaperOffsetY(context),
                 isVertical ? AppPrefs.getVClockFont(context) : AppPrefs.VCLOCK_FONT_SANS_BLACK,
-                isVertical ? AppPrefs.getVClockStyle(context) : AppPrefs.VCLOCK_STYLE_GLASS
+                isVertical ? AppPrefs.getVClockStyle(context) : AppPrefs.VCLOCK_STYLE_GLASS,
+                isVertical ? AppPrefs.getVClockSize(context) : AppPrefs.getHClockSize(context),
+                isVertical ? AppPrefs.getVClockGap(context) : AppPrefs.getHClockSpacing(context)
         );
     }
 
@@ -300,6 +314,10 @@ public final class MediaState {
 
         Calendar now = Calendar.getInstance();
         Bitmap clockWallpaper = hasWallpaper ? wallpaperBitmap : null;
+        int hClockSize = AppPrefs.getHClockSize(context);
+        int hClockSpacing = AppPrefs.getHClockSpacing(context);
+        int vClockSize = AppPrefs.getVClockSize(context);
+        int vClockGap = AppPrefs.getVClockGap(context);
         glassClockHorizontalBitmap = ArtworkProcessor.createLiquidGlassClockBitmap(
                 clockWallpaper,
                 640,
@@ -315,7 +333,11 @@ public final class MediaState {
                 0,
                 0,
                 offsetX,
-                offsetY
+                offsetY,
+                AppPrefs.VCLOCK_FONT_SANS_BLACK,
+                AppPrefs.VCLOCK_STYLE_GLASS,
+                hClockSize,
+                hClockSpacing
         );
         glassClockVerticalBitmap = ArtworkProcessor.createLiquidGlassClockBitmap(
                 clockWallpaper,
@@ -334,7 +356,9 @@ public final class MediaState {
                 offsetX,
                 offsetY,
                 AppPrefs.getVClockFont(context),
-                AppPrefs.getVClockStyle(context)
+                AppPrefs.getVClockStyle(context),
+                vClockSize,
+                vClockGap
         );
 
         cachedAccent = accent;
@@ -347,6 +371,10 @@ public final class MediaState {
         cachedOffsetX = offsetX;
         cachedOffsetY = offsetY;
         cachedMinute = now.get(Calendar.MINUTE);
+        cachedHClockSize = hClockSize;
+        cachedHClockSpacing = hClockSpacing;
+        cachedVClockSize = vClockSize;
+        cachedVClockGap = vClockGap;
     }
 
     public static Bitmap createSpinningVinylBitmap(Context context) {

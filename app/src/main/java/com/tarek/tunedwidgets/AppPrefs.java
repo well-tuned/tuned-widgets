@@ -23,6 +23,10 @@ public final class AppPrefs {
     public static final String KEY_BACKDROP_MODE = "backdrop_mode";
     public static final String KEY_VCLOCK_FONT = "vclock_font";
     public static final String KEY_VCLOCK_STYLE = "vclock_style";
+    public static final String KEY_VCLOCK_SIZE = "vclock_size";
+    public static final String KEY_VCLOCK_GAP = "vclock_gap";
+    public static final String KEY_HCLOCK_SIZE = "hclock_size";
+    public static final String KEY_HCLOCK_SPACING = "hclock_spacing";
     public static final String KEY_MUSIC_BAR_STYLE = "music_bar_style";
 
     public static final int VCLOCK_FONT_SANS_BLACK = 0;
@@ -55,12 +59,16 @@ public final class AppPrefs {
     public static final int BAR_STYLE_WAVEFORM = 1;
     public static final int BAR_STYLE_MINIMAL = 2;
     public static final int BAR_STYLE_SEGMENTED = 3;
+    public static final int BAR_STYLE_AURORA_WAVE = 4;
+    public static final int BAR_STYLE_SQUIGGLY = 5;
 
     public static final String[] BAR_STYLE_LABELS = new String[]{
             "Glow Pill",
             "Waveform Bars",
             "Minimal Line",
-            "Segmented Pills"
+            "Segmented Pills",
+            "Aurora Wave",
+            "Squiggly Wave"
     };
     public static final String KEY_WALLPAPER_OFFSET_Y = "wallpaper_offset_y"; // 0..100 (% of screen height)
     public static final String KEY_WALLPAPER_OFFSET_X = "wallpaper_offset_x"; // 0..100 (% of screen width)
@@ -275,6 +283,38 @@ public final class AppPrefs {
 
     public static void setVClockStyle(Context context, int style) {
         prefs(context).edit().putInt(KEY_VCLOCK_STYLE, style).apply();
+    }
+
+    public static int getVClockSize(Context context) {
+        return prefs(context).getInt(KEY_VCLOCK_SIZE, 100);
+    }
+
+    public static void setVClockSize(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_VCLOCK_SIZE, Math.max(60, Math.min(130, percent))).apply();
+    }
+
+    public static int getVClockGap(Context context) {
+        return prefs(context).getInt(KEY_VCLOCK_GAP, 8);
+    }
+
+    public static void setVClockGap(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_VCLOCK_GAP, Math.max(2, Math.min(24, percent))).apply();
+    }
+
+    public static int getHClockSize(Context context) {
+        return prefs(context).getInt(KEY_HCLOCK_SIZE, 100);
+    }
+
+    public static void setHClockSize(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_HCLOCK_SIZE, Math.max(60, Math.min(130, percent))).apply();
+    }
+
+    public static int getHClockSpacing(Context context) {
+        return prefs(context).getInt(KEY_HCLOCK_SPACING, 16);
+    }
+
+    public static void setHClockSpacing(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_HCLOCK_SPACING, Math.max(0, Math.min(30, percent))).apply();
     }
 
     public static int getMusicBarStyle(Context context) {

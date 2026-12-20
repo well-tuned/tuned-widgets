@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.btn_add_pill).setOnClickListener(v -> pinWidget(MinimalPillWidgetProvider.class, "Music — Minimal Pill"));
 
         // Time pin buttons
+        findViewById(R.id.btn_settings_glass_clock_h).setOnClickListener(v -> showHorizontalClockSettings());
         findViewById(R.id.btn_add_glass_clock_h).setOnClickListener(v -> pinWidget(GlassClockHorizontalWidgetProvider.class, "Time — Glass Digits (Horizontal)"));
         findViewById(R.id.btn_settings_glass_clock_v).setOnClickListener(v -> showVerticalClockSettings());
         findViewById(R.id.btn_add_glass_clock_v).setOnClickListener(v -> pinWidget(GlassClockVerticalWidgetProvider.class, "Time — Glass Digits (Vertical)"));
@@ -206,6 +207,21 @@ public class MainActivity extends Activity {
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         container.setPadding(pad, pad / 2, pad, pad / 2);
 
+        ImageView preview = new ImageView(this);
+        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        preview.setPadding(0, 0, 0, pad / 2);
+        container.addView(preview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (int) (136 * getResources().getDisplayMetrics().density)
+        ));
+
+        Runnable refreshPreview = () -> {
+            Calendar now = Calendar.getInstance();
+            String[] lines = TunedGlassWidgets.getClockLines(this, now, true);
+            preview.setImageBitmap(MediaState.buildGlassClockBitmap(this, TunedGlassWidgets.CLOCK_GLASS_VERTICAL, 420, 420, lines));
+        };
+        refreshPreview.run();
+
         TextView fontTitle = makeLabel("Digit Font");
         container.addView(fontTitle);
         Button fontBtn = new Button(this);
@@ -217,7 +233,8 @@ public class MainActivity extends Activity {
                     .setSingleChoiceItems(AppPrefs.VCLOCK_FONT_LABELS, AppPrefs.getVClockFont(this), (d, which) -> {
                         AppPrefs.setVClockFont(this, which);
                         fontBtn.setText("Font: " + AppPrefs.VCLOCK_FONT_LABELS[which]);
-                        applyGlassChange();
+                        preview.removeCallbacks(refreshPreview);
+                        preview.postOnAnimation(refreshPreview);
                         d.dismiss();
                     })
                     .setNegativeButton("Cancel", null)
@@ -236,7 +253,8 @@ public class MainActivity extends Activity {
                     .setSingleChoiceItems(AppPrefs.VCLOCK_STYLE_LABELS, AppPrefs.getVClockStyle(this), (d, which) -> {
                         AppPrefs.setVClockStyle(this, which);
                         styleBtn.setText("Style: " + AppPrefs.VCLOCK_STYLE_LABELS[which]);
-                        applyGlassChange();
+                        preview.removeCallbacks(refreshPreview);
+                        preview.postOnAnimation(refreshPreview);
                         d.dismiss();
                     })
                     .setNegativeButton("Cancel", null)
@@ -244,11 +262,142 @@ public class MainActivity extends Activity {
         });
         container.addView(styleBtn);
 
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        int currentSize = AppPrefs.getVClockSize(this);
+        TextView sizeLabel = makeLabel("Digit Size: " + currentSize + "%");
+        SeekBar sizeBar = new SeekBar(this);
+        sizeBar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff409cff));
+        sizeBar.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffffffff));
+        sizeBar.setMax(70); // 60% .. 130%
+        sizeBar.setProgress(Math.max(0, Math.min(70, currentSize - 60)));
+        sizeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int pct = 60 + progress;
+                sizeLabel.setText("Digit Size: " + pct + "%");
+                AppPrefs.setVClockSize(MainActivity.this, pct);
+                preview.removeCallbacks(refreshPreview);
+                preview.postOnAnimation(refreshPreview);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        container.addView(sizeLabel);
+        container.addView(sizeBar);
+
+        int currentGap = AppPrefs.getVClockGap(this);
+        TextView gapLabel = makeLabel("Line Gap: " + currentGap + "%");
+        SeekBar gapBar = new SeekBar(this);
+        gapBar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff409cff));
+        gapBar.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffffffff));
+        gapBar.setMax(22); // 2% .. 24%
+        gapBar.setProgress(Math.max(0, Math.min(22, currentGap - 2)));
+        gapBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int pct = 2 + progress;
+                gapLabel.setText("Line Gap: " + pct + "%");
+                AppPrefs.setVClockGap(MainActivity.this, pct);
+                preview.removeCallbacks(refreshPreview);
+                preview.postOnAnimation(refreshPreview);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        container.addView(gapLabel);
+        container.addView(gapBar);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(container);
+
+        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Vertical Clock Settings")
+                .setView(scroll)
+                .setPositiveButton("Done", null)
+                .create();
+        dialog.setOnDismissListener(d -> {
+            preview.removeCallbacks(refreshPreview);
+            applyGlassChange();
+        });
+        dialog.show();
+    }
+
+    private void showHorizontalClockSettings() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        container.setPadding(pad, pad / 2, pad, pad / 2);
+
+        ImageView preview = new ImageView(this);
+        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        preview.setPadding(0, 0, 0, pad / 2);
+        container.addView(preview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (int) (110 * getResources().getDisplayMetrics().density)
+        ));
+
+        Runnable refreshPreview = () -> {
+            Calendar now = Calendar.getInstance();
+            String[] lines = TunedGlassWidgets.getClockLines(this, now, false);
+            preview.setImageBitmap(MediaState.buildGlassClockBitmap(this, TunedGlassWidgets.CLOCK_GLASS_HORIZONTAL, 640, 240, lines));
+        };
+        refreshPreview.run();
+
+        int currentSize = AppPrefs.getHClockSize(this);
+        TextView sizeLabel = makeLabel("Digit Size: " + currentSize + "%");
+        SeekBar sizeBar = new SeekBar(this);
+        sizeBar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff409cff));
+        sizeBar.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffffffff));
+        sizeBar.setMax(70); // 60% .. 130%
+        sizeBar.setProgress(Math.max(0, Math.min(70, currentSize - 60)));
+        sizeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int pct = 60 + progress;
+                sizeLabel.setText("Digit Size: " + pct + "%");
+                AppPrefs.setHClockSize(MainActivity.this, pct);
+                preview.removeCallbacks(refreshPreview);
+                preview.postOnAnimation(refreshPreview);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        container.addView(sizeLabel);
+        container.addView(sizeBar);
+
+        addSlider(container, "Digit Spacing", 30, AppPrefs.getHClockSpacing(this), "%", val -> {
+            AppPrefs.setHClockSpacing(this, val);
+            preview.removeCallbacks(refreshPreview);
+            preview.postOnAnimation(refreshPreview);
+        });
+
+        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Horizontal Clock Size")
                 .setView(container)
                 .setPositiveButton("Done", null)
-                .show();
+                .create();
+        dialog.setOnDismissListener(d -> {
+            preview.removeCallbacks(refreshPreview);
+            applyGlassChange();
+        });
+        dialog.show();
     }
 
     private void showMusicBarStylePicker() {

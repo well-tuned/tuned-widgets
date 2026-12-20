@@ -91,7 +91,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="3dp"
                 android:orientation="horizontal">
 
                 <TextView
@@ -117,10 +117,10 @@
             <ImageView
                 android:id="@+id/tuned_progress_img"
                 android:layout_width="match_parent"
-                android:layout_height="10dp"
-                android:layout_marginTop="2dp"
+                android:layout_height="18dp"
+                android:layout_marginTop="0dp"
                 android:contentDescription="Progress Bar"
-                android:scaleType="fitXY" />
+                android:scaleType="fitCenter" />
         </LinearLayout>
     </FrameLayout>
 

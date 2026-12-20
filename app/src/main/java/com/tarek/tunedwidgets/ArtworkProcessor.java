@@ -8,7 +8,9 @@ import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -800,31 +802,78 @@ public final class ArtworkProcessor {
             int fontIndex,
             int visualStyle
     ) {
-        // Render vertical stacked clocks at crisp full resolution to eliminate chunky thick edges.
+        return createLiquidGlassClockBitmap(
+                wallpaper, outW, outH, lines, blurRadius, refractionPercent, dispersionPercent,
+                tintPercent, materialMode, accentColor, screenBounds, screenW, screenH,
+                offsetXPercent, offsetYPercent, fontIndex, visualStyle, 100, 16
+        );
+    }
+
+    public static Bitmap createLiquidGlassClockBitmap(
+            Bitmap wallpaper,
+            int outW,
+            int outH,
+            String[] lines,
+            int blurRadius,
+            int refractionPercent,
+            int dispersionPercent,
+            int tintPercent,
+            int materialMode,
+            int accentColor,
+            int[] screenBounds,
+            int screenW,
+            int screenH,
+            float offsetXPercent,
+            float offsetYPercent,
+            int fontIndex,
+            int visualStyle,
+            int hSizePercent,
+            int hSpacingPercent
+    ) {
+        // Render both vertical and horizontal glass clocks at full resolution for crisp, separated edges.
         boolean isVertical = lines.length > 1;
-        int optW = isVertical ? Math.max(240, outW) : Math.max(160, outW / 2);
-        int optH = isVertical ? Math.max(240, outH) : Math.max(100, outH / 2);
+        int optW = isVertical ? Math.max(240, outW) : Math.max(320, outW);
+        int optH = isVertical ? Math.max(240, outH) : Math.max(140, outH);
 
         // 1. Render crisp digit alpha mask using selected font & style.
         Bitmap maskBmp = Bitmap.createBitmap(optW, optH, Bitmap.Config.ARGB_8888);
         Canvas maskCanvas = new Canvas(maskBmp);
         Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         textPaint.setColor(0xFFFFFFFF);
-        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setTextAlign(Paint.Align.LEFT);
         textPaint.setTypeface(resolveClockTypeface(fontIndex));
 
-        String longest = "";
-        for (String line : lines) {
-            if (line != null && line.length() > longest.length()) longest = line;
-        }
-        float maxW = optW * (isVertical ? 0.94f : 0.90f);
-        float maxLineH = optH * (isVertical ? 0.485f : 0.78f);
-        float textSize = maxLineH * (isVertical ? 1.24f : 1.15f);
+        float sizeScale = Math.max(0.60f, Math.min(1.30f, hSizePercent / 100f));
+        float hSpacing = Math.max(0f, Math.min(0.30f, hSpacingPercent / 100f));
+        textPaint.setLetterSpacing(isVertical ? 0.05f : hSpacing);
+
+        float maxW = optW * (isVertical ? Math.min(0.95f, 0.86f * Math.min(1.10f, sizeScale)) : Math.min(0.96f, 0.90f * Math.min(1.07f, sizeScale)));
+        float maxTotalH = optH * (isVertical ? Math.min(0.94f, 0.86f * sizeScale) : Math.min(0.92f, 0.78f * sizeScale));
+        float gapPct = Math.max(2f, Math.min(24f, hSpacingPercent)) / 100f;
+        float lineGap = isVertical ? Math.max(optH * gapPct, 8f) : 0f;
+        float textSize = isVertical ? optH * Math.min(0.56f, 0.44f * sizeScale) : optH * Math.min(1.10f, 0.80f * sizeScale);
         textPaint.setTextSize(textSize);
-        textPaint.setLetterSpacing(isVertical ? -0.03f : -0.04f);
-        float measured = Math.max(1f, textPaint.measureText(longest));
-        if (measured > maxW) {
-            textSize *= (maxW / measured);
+
+        // Measure actual inked bounds so digits never overlap vertically or horizontally in any font.
+        Rect[] lineBounds = new Rect[lines.length];
+        float maxMeasuredW = 1f;
+        float totalMeasuredH = 0f;
+        for (int i = 0; i < lines.length; i++) {
+            Rect b = new Rect();
+            String s = lines[i] == null ? "" : lines[i];
+            textPaint.getTextBounds(s, 0, s.length(), b);
+            lineBounds[i] = b;
+            maxMeasuredW = Math.max(maxMeasuredW, b.width());
+            totalMeasuredH += b.height();
+            if (i < lines.length - 1) {
+                totalMeasuredH += lineGap;
+            }
+        }
+        float availHForGlyphs = Math.max(1f, maxTotalH - lineGap * (lines.length - 1));
+        float rawGlyphH = Math.max(1f, totalMeasuredH - lineGap * (lines.length - 1));
+        float fitScale = Math.min(maxW / maxMeasuredW, availHForGlyphs / rawGlyphH);
+        if (fitScale < 1f) {
+            textSize *= fitScale;
             textPaint.setTextSize(textSize);
         }
 
@@ -833,20 +882,35 @@ public final class ArtworkProcessor {
             textPaint.setStrokeWidth(Math.max(4f, textSize * 0.042f));
             textPaint.setStrokeJoin(Paint.Join.ROUND);
         }
+        float strokePad = (visualStyle == AppPrefs.VCLOCK_STYLE_OUTLINE) ? textPaint.getStrokeWidth() * 0.6f : 0f;
 
-        Paint.FontMetrics fm = textPaint.getFontMetrics();
-        float glyphH = -(fm.ascent + fm.descent);
-        if (!isVertical) {
-            float cy = optH * 0.5f + glyphH * 0.5f;
-            maskCanvas.drawText(lines[0], optW * 0.5f, cy, textPaint);
-        } else {
-            float lineHeight = glyphH * 0.98f;
-            float lineGap = optH * 0.015f;
-            float blockH = lineHeight * lines.length + lineGap * (lines.length - 1);
-            float startY = (optH - blockH) * 0.5f;
-            for (int i = 0; i < lines.length; i++) {
-                float cy = startY + i * (lineHeight + lineGap) + lineHeight;
-                maskCanvas.drawText(lines[i], optW * 0.5f, cy, textPaint);
+        // Re-measure exact pixel bounds at the final textSize.
+        float blockH = strokePad;
+        for (int i = 0; i < lines.length; i++) {
+            Rect b = new Rect();
+            String s = lines[i] == null ? "" : lines[i];
+            textPaint.getTextBounds(s, 0, s.length(), b);
+            lineBounds[i] = b;
+            blockH += b.height();
+            if (i < lines.length - 1) {
+                blockH += lineGap;
+            }
+        }
+        blockH += strokePad;
+
+        float[] lineX = new float[lines.length];
+        float[] lineY = new float[lines.length];
+        float curTop = (optH - blockH) * 0.5f + strokePad;
+        for (int i = 0; i < lines.length; i++) {
+            Rect b = lineBounds[i];
+            lineX[i] = optW * 0.5f - (b.left + b.right) * 0.5f;
+            lineY[i] = curTop - b.top;
+            curTop += b.height() + lineGap;
+        }
+
+        for (int i = 0; i < lines.length; i++) {
+            if (lines[i] != null) {
+                maskCanvas.drawText(lines[i], lineX[i], lineY[i], textPaint);
             }
         }
 
@@ -867,19 +931,10 @@ public final class ArtworkProcessor {
                 fillP.setShader(new LinearGradient(0f, 0f, 0f, optH,
                         0xF8FFFFFF, 0xCCF1F5F9, Shader.TileMode.CLAMP));
             }
-            if (!isVertical) {
-                float cy = optH * 0.5f + glyphH * 0.5f;
-                oc.drawText(lines[0], optW * 0.5f, cy, shadowP);
-                oc.drawText(lines[0], optW * 0.5f, cy, fillP);
-            } else {
-                float lineHeight = glyphH * 0.98f;
-                float lineGap = optH * 0.015f;
-                float blockH = lineHeight * lines.length + lineGap * (lines.length - 1);
-                float startY = (optH - blockH) * 0.5f;
-                for (int i = 0; i < lines.length; i++) {
-                    float cy = startY + i * (lineHeight + lineGap) + lineHeight;
-                    oc.drawText(lines[i], optW * 0.5f, cy, shadowP);
-                    oc.drawText(lines[i], optW * 0.5f, cy, fillP);
+            for (int i = 0; i < lines.length; i++) {
+                if (lines[i] != null) {
+                    oc.drawText(lines[i], lineX[i], lineY[i], shadowP);
+                    oc.drawText(lines[i], lineX[i], lineY[i], fillP);
                 }
             }
             maskBmp.recycle();
@@ -900,9 +955,7 @@ public final class ArtworkProcessor {
         for (int i = 0; i < alpha.length; i++) {
             alpha[i] = ((maskPixels[i] >>> 24) & 0xFF) / 255f;
         }
-        int bevelBlurR = isVertical
-                ? Math.max(2, Math.min(5, Math.round(Math.min(optW, optH) * 0.014f)))
-                : Math.max(3, Math.min(7, Math.round(Math.min(optW, optH) * 0.028f)));
+        int bevelBlurR = Math.max(2, Math.min(5, Math.round(Math.min(optW, optH) * 0.014f)));
         float[] smooth = blurFloatField(alpha, optW, optH, bevelBlurR);
 
         // 3. Prepare backdrop source pixels (either live aligned Tuned WallpaperManager or neutral optical sheen).
@@ -980,8 +1033,8 @@ public final class ArtworkProcessor {
             fallback.recycle();
         }
 
-        // Lighter, softer glyph drop shadow (no thick heavy halo).
-        float[] shadow = blurFloatField(alpha, optW, optH, isVertical ? 2 : 3);
+        // Lighter, softer glyph drop shadow (no thick heavy halo bleeding between digits).
+        float[] shadow = blurFloatField(alpha, optW, optH, 2);
 
         float refractionStrength = (refractionPercent / 100f) * 16f;
         float dispersionStrength = (dispersionPercent / 100f) * 3.4f;
@@ -1006,7 +1059,7 @@ public final class ArtworkProcessor {
                 // Soft glyph shadow outside digits for legibility on bright/busy wallpapers
                 int sx = Math.max(0, x - 1);
                 int sy = Math.max(0, y - 2);
-                float shA = shadow[sy * optW + sx] * (isVertical ? 0.24f : 0.34f);
+                float shA = shadow[sy * optW + sx] * 0.24f;
 
                 if (a <= 0.01f) {
                     if (shA > 0.01f) {
@@ -1205,12 +1258,175 @@ public final class ArtworkProcessor {
 
     public static Bitmap createProgressBarBitmap(float fraction, int accentColor, int style) {
         int width = 520;
-        int height = 34;
+        int height = style == AppPrefs.BAR_STYLE_AURORA_WAVE ? 56
+                : (style == AppPrefs.BAR_STYLE_SQUIGGLY ? 44 : 34);
         float cy = height / 2f;
         float clamped = Math.max(0f, Math.min(1f, fraction));
 
         Bitmap output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
+
+        if (style == AppPrefs.BAR_STYLE_AURORA_WAVE) {
+            float trackY = 34f;
+            float thumbR = 10.5f;
+            float padX = thumbR + 5f;
+            float fillX = padX + (width - padX * 2f) * clamped;
+
+            // Derive a vibrant 3-stop spectrum matching the active accent (vivid blue/violet fallback for neutral white).
+            float[] hsv = new float[3];
+            Color.colorToHSV(accentColor, hsv);
+            float baseHue = hsv[1] < 0.16f ? 215f : hsv[0];
+            int colorCore = Color.HSVToColor(new float[]{baseHue, Math.max(0.78f, hsv[1]), 1f});
+            int colorMid = Color.HSVToColor(new float[]{(baseHue + 42f) % 360f, 0.85f, 1f});
+            int colorTail = Color.HSVToColor(new float[]{(baseHue + 325f) % 360f, 0.82f, 0.96f});
+
+            // Inactive straight track
+            Paint trackP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            trackP.setColor(0x4AFFFFFF);
+            trackP.setStrokeWidth(4.5f);
+            trackP.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(fillX + thumbR, trackY, width - 4f, trackY, trackP);
+
+            // Soft organic multi-layered aurora hill rising above the filled progress segment
+            if (fillX > 12f) {
+                float span = Math.max(1f, fillX - 4f);
+                Path outerHill = new Path();
+                Path innerHill = new Path();
+                outerHill.moveTo(4f, trackY);
+                innerHill.moveTo(4f, trackY);
+                int steps = 48;
+                for (int i = 0; i <= steps; i++) {
+                    float t = i / (float) steps;
+                    float x = 4f + span * t;
+                    float env = (float) Math.pow(Math.sin(t * Math.PI), 1.35);
+                    float skew = 0.72f + 0.36f * (float) Math.sin((t * Math.PI * 1.15f) - 0.15f);
+                    float hOuter = env * skew * 26f;
+                    float hInner = env * (0.65f + 0.35f * (float) Math.cos(t * Math.PI * 2.0f - 0.6f)) * 16f;
+                    outerHill.lineTo(x, trackY - hOuter);
+                    innerHill.lineTo(x, trackY - Math.max(0f, hInner));
+                }
+                outerHill.lineTo(fillX, trackY);
+                outerHill.close();
+                innerHill.lineTo(fillX, trackY);
+                innerHill.close();
+
+                Paint auraP = new Paint(Paint.ANTI_ALIAS_FLAG);
+                auraP.setShader(new LinearGradient(
+                        4f, trackY, fillX, trackY,
+                        new int[]{withAlpha(colorTail, 0x99), withAlpha(colorMid, 0xDD), withAlpha(colorCore, 0xE6)},
+                        new float[]{0f, 0.52f, 1f},
+                        Shader.TileMode.CLAMP
+                ));
+                canvas.drawPath(outerHill, auraP);
+
+                Paint innerP = new Paint(Paint.ANTI_ALIAS_FLAG);
+                innerP.setShader(new LinearGradient(
+                        4f, trackY, fillX, trackY,
+                        new int[]{withAlpha(colorMid, 0x55), withAlpha(colorCore, 0xB8), withAlpha(0xFFFFFFFF, 0x80)},
+                        new float[]{0f, 0.55f, 1f},
+                        Shader.TileMode.CLAMP
+                ));
+                canvas.drawPath(innerHill, innerP);
+            }
+
+            // Soft radial glow radiating from the playhead ring
+            Paint thumbGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
+            thumbGlow.setShader(new RadialGradient(
+                    fillX, trackY, 22f,
+                    new int[]{withAlpha(colorCore, 0xCC), withAlpha(colorCore, 0x44), 0x00000000},
+                    new float[]{0f, 0.50f, 1f},
+                    Shader.TileMode.CLAMP
+            ));
+            canvas.drawCircle(fillX, trackY, 22f, thumbGlow);
+
+            // Luminous filled line
+            Paint glowLine = new Paint(Paint.ANTI_ALIAS_FLAG);
+            glowLine.setColor(withAlpha(colorCore, 0x88));
+            glowLine.setStrokeWidth(9.5f);
+            glowLine.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(4f, trackY, Math.max(4f, fillX - thumbR), trackY, glowLine);
+
+            Paint activeLine = new Paint(Paint.ANTI_ALIAS_FLAG);
+            activeLine.setColor(0xFFFFFFFF);
+            activeLine.setStrokeWidth(5f);
+            activeLine.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(4f, trackY, Math.max(4f, fillX - thumbR), trackY, activeLine);
+
+            // Hollow glowing circular ring thumb
+            Paint ringFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ringFill.setColor(colorCore);
+            canvas.drawCircle(fillX, trackY, thumbR - 1f, ringFill);
+
+            Paint ringStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ringStroke.setStyle(Paint.Style.STROKE);
+            ringStroke.setStrokeWidth(3.8f);
+            ringStroke.setColor(0xFFFFFFFF);
+            canvas.drawCircle(fillX, trackY, thumbR, ringStroke);
+            return output;
+        }
+
+        if (style == AppPrefs.BAR_STYLE_SQUIGGLY) {
+            float thumbR = 9.5f;
+            float padX = thumbR + 5f;
+            float fillX = padX + (width - padX * 2f) * clamped;
+
+            // Inactive straight track
+            Paint trackP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            trackP.setColor(0x4AFFFFFF);
+            trackP.setStrokeWidth(4.5f);
+            trackP.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(fillX, cy, width - 4f, cy, trackP);
+
+            // Smooth animated sine-wave filled progress line
+            float startX = 4f;
+            float endX = Math.max(startX, fillX - thumbR * 0.45f);
+            float phase = MediaState.isPlaying
+                    ? (float) ((MediaState.getLivePositionMs() / 260.0) % (Math.PI * 2.0))
+                    : 0f;
+            float amp = 6.2f;
+            float freq = (float) ((Math.PI * 2.0) / 44.0);
+
+            Path wavePath = new Path();
+            int steps = Math.max(12, Math.round((endX - startX) / 2.5f));
+            for (int i = 0; i <= steps; i++) {
+                float t = i / (float) steps;
+                float x = startX + (endX - startX) * t;
+                // Taper gently right as it meets the circular thumb
+                float endTaper = clamp01((endX - x) / 14f);
+                float y = cy + (float) Math.sin(x * freq - phase) * amp * endTaper;
+                if (i == 0) {
+                    wavePath.moveTo(x, y);
+                } else {
+                    wavePath.lineTo(x, y);
+                }
+            }
+
+            Paint waveGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
+            waveGlow.setStyle(Paint.Style.STROKE);
+            waveGlow.setStrokeWidth(8.5f);
+            waveGlow.setStrokeCap(Paint.Cap.ROUND);
+            waveGlow.setStrokeJoin(Paint.Join.ROUND);
+            waveGlow.setColor(withAlpha(accentColor, 0x38));
+            canvas.drawPath(wavePath, waveGlow);
+
+            Paint waveStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            waveStroke.setStyle(Paint.Style.STROKE);
+            waveStroke.setStrokeWidth(5f);
+            waveStroke.setStrokeCap(Paint.Cap.ROUND);
+            waveStroke.setStrokeJoin(Paint.Join.ROUND);
+            waveStroke.setColor(0xFFFFFFFF);
+            canvas.drawPath(wavePath, waveStroke);
+
+            // Solid glowing circle thumb
+            Paint thumbHalo = new Paint(Paint.ANTI_ALIAS_FLAG);
+            thumbHalo.setColor(withAlpha(accentColor, 0x45));
+            canvas.drawCircle(fillX, cy, thumbR + 4.5f, thumbHalo);
+
+            Paint thumbP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            thumbP.setColor(0xFFFFFFFF);
+            canvas.drawCircle(fillX, cy, thumbR, thumbP);
+            return output;
+        }
 
         if (style == AppPrefs.BAR_STYLE_WAVEFORM) {
             int bars = 36;
