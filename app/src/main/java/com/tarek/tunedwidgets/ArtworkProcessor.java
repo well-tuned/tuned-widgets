@@ -732,6 +732,27 @@ public final class ArtworkProcessor {
         return output;
     }
 
+    private static Typeface resolveClockTypeface(int fontIndex) {
+        switch (fontIndex) {
+            case AppPrefs.VCLOCK_FONT_CONDENSED: {
+                Typeface tf = Typeface.create("sans-serif-condensed", Typeface.BOLD);
+                return tf != null ? tf : Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+            }
+            case AppPrefs.VCLOCK_FONT_SERIF:
+                return Typeface.create(Typeface.SERIF, Typeface.BOLD);
+            case AppPrefs.VCLOCK_FONT_MONO:
+                return Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
+            case AppPrefs.VCLOCK_FONT_LIGHT: {
+                Typeface tf = Typeface.create("sans-serif-light", Typeface.NORMAL);
+                return tf != null ? tf : Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL);
+            }
+            default: {
+                Typeface heavy = Typeface.create("sans-serif-black", Typeface.NORMAL);
+                return heavy != null ? heavy : Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+            }
+        }
+    }
+
     /**
      * Produces a frameless iOS 26 style Liquid Glass digital clock where the digits themselves
      * are the refractive glass surface — zero rectangular border or box behind them.
@@ -753,57 +774,136 @@ public final class ArtworkProcessor {
             float offsetXPercent,
             float offsetYPercent
     ) {
-        int optW = Math.max(160, outW / 2);
-        int optH = Math.max(100, outH / 2);
+        return createLiquidGlassClockBitmap(
+                wallpaper, outW, outH, lines, blurRadius, refractionPercent, dispersionPercent,
+                tintPercent, materialMode, accentColor, screenBounds, screenW, screenH,
+                offsetXPercent, offsetYPercent, AppPrefs.VCLOCK_FONT_SANS_BLACK, AppPrefs.VCLOCK_STYLE_GLASS
+        );
+    }
 
-        // 1. Render crisp bold digit alpha mask.
+    public static Bitmap createLiquidGlassClockBitmap(
+            Bitmap wallpaper,
+            int outW,
+            int outH,
+            String[] lines,
+            int blurRadius,
+            int refractionPercent,
+            int dispersionPercent,
+            int tintPercent,
+            int materialMode,
+            int accentColor,
+            int[] screenBounds,
+            int screenW,
+            int screenH,
+            float offsetXPercent,
+            float offsetYPercent,
+            int fontIndex,
+            int visualStyle
+    ) {
+        // Render vertical stacked clocks at crisp full resolution to eliminate chunky thick edges.
+        boolean isVertical = lines.length > 1;
+        int optW = isVertical ? Math.max(240, outW) : Math.max(160, outW / 2);
+        int optH = isVertical ? Math.max(240, outH) : Math.max(100, outH / 2);
+
+        // 1. Render crisp digit alpha mask using selected font & style.
         Bitmap maskBmp = Bitmap.createBitmap(optW, optH, Bitmap.Config.ARGB_8888);
         Canvas maskCanvas = new Canvas(maskBmp);
         Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         textPaint.setColor(0xFFFFFFFF);
         textPaint.setTextAlign(Paint.Align.CENTER);
-        Typeface heavy = Typeface.create("sans-serif-black", Typeface.NORMAL);
-        textPaint.setTypeface(heavy != null ? heavy : Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        textPaint.setTypeface(resolveClockTypeface(fontIndex));
 
         String longest = "";
         for (String line : lines) {
             if (line != null && line.length() > longest.length()) longest = line;
         }
-        float maxW = optW * (lines.length == 1 ? 0.90f : 0.84f);
-        float maxLineH = (optH * (lines.length == 1 ? 0.78f : 0.44f));
-        float textSize = maxLineH * 1.15f;
+        float maxW = optW * (isVertical ? 0.94f : 0.90f);
+        float maxLineH = optH * (isVertical ? 0.485f : 0.78f);
+        float textSize = maxLineH * (isVertical ? 1.24f : 1.15f);
         textPaint.setTextSize(textSize);
-        textPaint.setLetterSpacing(lines.length == 1 ? -0.04f : -0.02f);
+        textPaint.setLetterSpacing(isVertical ? -0.03f : -0.04f);
         float measured = Math.max(1f, textPaint.measureText(longest));
         if (measured > maxW) {
             textSize *= (maxW / measured);
             textPaint.setTextSize(textSize);
         }
+
+        if (visualStyle == AppPrefs.VCLOCK_STYLE_OUTLINE) {
+            textPaint.setStyle(Paint.Style.STROKE);
+            textPaint.setStrokeWidth(Math.max(4f, textSize * 0.042f));
+            textPaint.setStrokeJoin(Paint.Join.ROUND);
+        }
+
         Paint.FontMetrics fm = textPaint.getFontMetrics();
         float glyphH = -(fm.ascent + fm.descent);
-        if (lines.length == 1) {
+        if (!isVertical) {
             float cy = optH * 0.5f + glyphH * 0.5f;
             maskCanvas.drawText(lines[0], optW * 0.5f, cy, textPaint);
         } else {
-            float lineGap = optH * 0.02f;
-            float blockH = textSize * 0.76f * lines.length + lineGap * (lines.length - 1);
+            float lineHeight = glyphH * 0.98f;
+            float lineGap = optH * 0.015f;
+            float blockH = lineHeight * lines.length + lineGap * (lines.length - 1);
             float startY = (optH - blockH) * 0.5f;
             for (int i = 0; i < lines.length; i++) {
-                float cy = startY + i * (textSize * 0.76f + lineGap) + textSize * 0.72f;
+                float cy = startY + i * (lineHeight + lineGap) + lineHeight;
                 maskCanvas.drawText(lines[i], optW * 0.5f, cy, textPaint);
             }
+        }
+
+        // Fast path for non-refractive clean styles (Frosted Light / Accent Glow).
+        if (visualStyle == AppPrefs.VCLOCK_STYLE_SOLID_LIGHT || visualStyle == AppPrefs.VCLOCK_STYLE_ACCENT_GLOW) {
+            Bitmap out = Bitmap.createBitmap(optW, optH, Bitmap.Config.ARGB_8888);
+            Canvas oc = new Canvas(out);
+            Paint shadowP = new Paint(textPaint);
+            shadowP.setColor(visualStyle == AppPrefs.VCLOCK_STYLE_ACCENT_GLOW
+                    ? withAlpha(accentColor, 0x55) : 0x44000000);
+            shadowP.setShadowLayer(isVertical ? 14f : 8f, 0f, 3f,
+                    visualStyle == AppPrefs.VCLOCK_STYLE_ACCENT_GLOW ? accentColor : 0x88000000);
+            Paint fillP = new Paint(textPaint);
+            if (visualStyle == AppPrefs.VCLOCK_STYLE_ACCENT_GLOW) {
+                fillP.setShader(new LinearGradient(0f, 0f, 0f, optH,
+                        lightenColor(accentColor, 0.25f), accentColor, Shader.TileMode.CLAMP));
+            } else {
+                fillP.setShader(new LinearGradient(0f, 0f, 0f, optH,
+                        0xF8FFFFFF, 0xCCF1F5F9, Shader.TileMode.CLAMP));
+            }
+            if (!isVertical) {
+                float cy = optH * 0.5f + glyphH * 0.5f;
+                oc.drawText(lines[0], optW * 0.5f, cy, shadowP);
+                oc.drawText(lines[0], optW * 0.5f, cy, fillP);
+            } else {
+                float lineHeight = glyphH * 0.98f;
+                float lineGap = optH * 0.015f;
+                float blockH = lineHeight * lines.length + lineGap * (lines.length - 1);
+                float startY = (optH - blockH) * 0.5f;
+                for (int i = 0; i < lines.length; i++) {
+                    float cy = startY + i * (lineHeight + lineGap) + lineHeight;
+                    oc.drawText(lines[i], optW * 0.5f, cy, shadowP);
+                    oc.drawText(lines[i], optW * 0.5f, cy, fillP);
+                }
+            }
+            maskBmp.recycle();
+            if (outW == optW && outH == optH) {
+                return out;
+            }
+            Bitmap scaledOut = Bitmap.createScaledBitmap(out, outW, outH, true);
+            out.recycle();
+            return scaledOut;
         }
 
         int[] maskPixels = new int[optW * optH];
         maskBmp.getPixels(maskPixels, 0, optW, 0, 0, optW, optH);
         maskBmp.recycle();
 
-        // 2. Smooth the alpha channel to compute inward surface normals & bevel depth for every glyph stroke.
+        // 2. Smooth the alpha channel with a thinner bevel for refined, crisp edges.
         float[] alpha = new float[optW * optH];
         for (int i = 0; i < alpha.length; i++) {
             alpha[i] = ((maskPixels[i] >>> 24) & 0xFF) / 255f;
         }
-        float[] smooth = blurFloatField(alpha, optW, optH, Math.max(3, Math.min(8, Math.round(Math.min(optW, optH) * 0.032f))));
+        int bevelBlurR = isVertical
+                ? Math.max(2, Math.min(5, Math.round(Math.min(optW, optH) * 0.014f)))
+                : Math.max(3, Math.min(7, Math.round(Math.min(optW, optH) * 0.028f)));
+        float[] smooth = blurFloatField(alpha, optW, optH, bevelBlurR);
 
         // 3. Prepare backdrop source pixels (either live aligned Tuned WallpaperManager or neutral optical sheen).
         int[] srcPixels = new int[optW * optH];
@@ -880,8 +980,8 @@ public final class ArtworkProcessor {
             fallback.recycle();
         }
 
-        // Subtle glyph-shaped drop shadow behind transparent background (never a rectangular box).
-        float[] shadow = blurFloatField(alpha, optW, optH, 4);
+        // Lighter, softer glyph drop shadow (no thick heavy halo).
+        float[] shadow = blurFloatField(alpha, optW, optH, isVertical ? 2 : 3);
 
         float refractionStrength = (refractionPercent / 100f) * 16f;
         float dispersionStrength = (dispersionPercent / 100f) * 3.4f;
@@ -905,8 +1005,8 @@ public final class ArtworkProcessor {
 
                 // Soft glyph shadow outside digits for legibility on bright/busy wallpapers
                 int sx = Math.max(0, x - 1);
-                int sy = Math.max(0, y - 3);
-                float shA = shadow[sy * optW + sx] * 0.40f;
+                int sy = Math.max(0, y - 2);
+                float shA = shadow[sy * optW + sx] * (isVertical ? 0.24f : 0.34f);
 
                 if (a <= 0.01f) {
                     if (shA > 0.01f) {
@@ -1100,30 +1200,103 @@ public final class ArtworkProcessor {
     }
 
     public static Bitmap createProgressBarBitmap(float fraction, int accentColor) {
+        return createProgressBarBitmap(fraction, accentColor, AppPrefs.BAR_STYLE_GLOW_PILL);
+    }
+
+    public static Bitmap createProgressBarBitmap(float fraction, int accentColor, int style) {
         int width = 520;
-        int height = 28;
+        int height = 34;
         float cy = height / 2f;
-        float trackH = 8f;
-        float thumbR = 9f;
         float clamped = Math.max(0f, Math.min(1f, fraction));
-        float fillX = thumbR + (width - thumbR * 2f) * clamped;
 
         Bitmap output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
 
+        if (style == AppPrefs.BAR_STYLE_WAVEFORM) {
+            int bars = 36;
+            float gap = 5f;
+            float barW = (width - gap * (bars - 1)) / bars;
+            float[] pattern = new float[]{
+                    0.32f, 0.55f, 0.85f, 0.48f, 0.92f, 0.65f, 0.42f, 0.78f,
+                    1.0f, 0.60f, 0.36f, 0.74f, 0.90f, 0.52f, 0.80f, 0.44f,
+                    0.96f, 0.68f, 0.38f, 0.82f, 0.62f, 0.46f, 0.88f, 0.54f,
+                    0.76f, 0.94f, 0.50f, 0.72f, 0.40f, 0.84f, 0.64f, 0.48f,
+                    0.78f, 0.56f, 0.38f, 0.62f
+            };
+            Paint activeP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            activeP.setShader(new LinearGradient(0f, 0f, width, 0f,
+                    accentColor, lightenColor(accentColor, 0.30f), Shader.TileMode.CLAMP));
+            Paint inactiveP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            inactiveP.setColor(0x45FFFFFF);
+
+            int activeCount = Math.round(bars * clamped);
+            for (int i = 0; i < bars; i++) {
+                float bh = Math.max(6f, (height - 4f) * pattern[i % pattern.length]);
+                float x = i * (barW + gap);
+                float top = cy - bh / 2f;
+                canvas.drawRoundRect(new RectF(x, top, x + barW, top + bh), barW / 2f, barW / 2f,
+                        i < activeCount ? activeP : inactiveP);
+            }
+            return output;
+        }
+
+        if (style == AppPrefs.BAR_STYLE_MINIMAL) {
+            float trackH = 4f;
+            float thumbR = 6.5f;
+            float fillX = thumbR + (width - thumbR * 2f) * clamped;
+            Paint trackP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            trackP.setColor(0x42FFFFFF);
+            canvas.drawRoundRect(new RectF(0f, cy - trackH / 2f, width, cy + trackH / 2f), trackH / 2f, trackH / 2f, trackP);
+            Paint fillP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fillP.setColor(0xFFFFFFFF);
+            canvas.drawRoundRect(new RectF(0f, cy - trackH / 2f, fillX, cy + trackH / 2f), trackH / 2f, trackH / 2f, fillP);
+            canvas.drawCircle(fillX, cy, thumbR, fillP);
+            return output;
+        }
+
+        if (style == AppPrefs.BAR_STYLE_SEGMENTED) {
+            int segs = 16;
+            float gap = 7f;
+            float segW = (width - gap * (segs - 1)) / segs;
+            float segH = 9f;
+            Paint activeP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            activeP.setShader(new LinearGradient(0f, 0f, width, 0f,
+                    accentColor, lightenColor(accentColor, 0.28f), Shader.TileMode.CLAMP));
+            Paint inactiveP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            inactiveP.setColor(0x3DFFFFFF);
+            int filled = Math.round(segs * clamped);
+            for (int i = 0; i < segs; i++) {
+                float x = i * (segW + gap);
+                canvas.drawRoundRect(new RectF(x, cy - segH / 2f, x + segW, cy + segH / 2f),
+                        segH / 2f, segH / 2f, i < filled ? activeP : inactiveP);
+            }
+            return output;
+        }
+
+        // Default: Glow Pill (upgraded gradient track + soft capsule glow thumb).
+        float trackH = 10f;
+        float thumbW = 14f;
+        float thumbH = 20f;
+        float fillX = thumbW / 2f + (width - thumbW) * clamped;
+
         Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        trackPaint.setColor(0x38FFFFFF);
+        trackPaint.setColor(0x3CFFFFFF);
         canvas.drawRoundRect(new RectF(0f, cy - trackH / 2f, width, cy + trackH / 2f), trackH / 2f, trackH / 2f, trackPaint);
 
         Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        fillPaint.setColor(accentColor);
+        fillPaint.setShader(new LinearGradient(0f, 0f, Math.max(1f, fillX), 0f,
+                accentColor, lightenColor(accentColor, 0.35f), Shader.TileMode.CLAMP));
         canvas.drawRoundRect(new RectF(0f, cy - trackH / 2f, fillX, cy + trackH / 2f), trackH / 2f, trackH / 2f, fillPaint);
 
         Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        glowPaint.setColor(withAlpha(accentColor, 0x44));
-        canvas.drawCircle(fillX, cy, thumbR + 4f, glowPaint);
+        glowPaint.setColor(withAlpha(accentColor, 0x55));
+        canvas.drawRoundRect(new RectF(fillX - thumbW / 2f - 4f, cy - thumbH / 2f - 3f,
+                fillX + thumbW / 2f + 4f, cy + thumbH / 2f + 3f), 14f, 14f, glowPaint);
 
-        canvas.drawCircle(fillX, cy, thumbR, fillPaint);
+        Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        thumbPaint.setColor(0xFFFFFFFF);
+        canvas.drawRoundRect(new RectF(fillX - thumbW / 2f, cy - thumbH / 2f,
+                fillX + thumbW / 2f, cy + thumbH / 2f), 8f, 8f, thumbPaint);
         return output;
     }
 
@@ -1156,6 +1329,13 @@ public final class ArtworkProcessor {
             square.recycle();
         }
         return scaled;
+    }
+
+    private static int lightenColor(int color, float factor) {
+        int r = Math.min(255, Math.round(Color.red(color) + (255 - Color.red(color)) * factor));
+        int g = Math.min(255, Math.round(Color.green(color) + (255 - Color.green(color)) * factor));
+        int b = Math.min(255, Math.round(Color.blue(color) + (255 - Color.blue(color)) * factor));
+        return Color.rgb(r, g, b);
     }
 
     private static int withAlpha(int color, int alpha) {

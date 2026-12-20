@@ -70,6 +70,35 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    /**
+     * Lightweight partial update that ONLY spins the vinyl disc & updates elapsed/progress
+     * without re-rendering the entire Liquid Glass card backdrop!
+     */
+    public static void refreshVinylSpinOnly(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        if (manager == null) {
+            return;
+        }
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, VinylDiscWidgetProvider.class));
+        if (ids == null || ids.length == 0) {
+            return;
+        }
+        MediaState.ensureBitmaps(context);
+        int accent = MediaState.accentColor;
+        int barStyle = AppPrefs.getMusicBarStyle(context);
+        Bitmap vinyl = MediaState.createSpinningVinylBitmap(context);
+        Bitmap bar = ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent, barStyle);
+        String elapsed = MediaState.formatTime(MediaState.getLivePositionMs());
+
+        for (int id : ids) {
+            RemoteViews partial = new RemoteViews(context.getPackageName(), R.layout.widget_tuned_music);
+            partial.setImageViewBitmap(R.id.tuned_disc_art, vinyl);
+            partial.setImageViewBitmap(R.id.tuned_progress_img, bar);
+            partial.setTextViewText(R.id.tuned_elapsed, elapsed);
+            manager.partiallyUpdateAppWidget(id, partial);
+        }
+    }
+
     public static void refreshAllWidgets(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (manager == null) {
@@ -144,7 +173,8 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
             views.setTextColor(R.id.tuned_duration, accent);
             views.setImageViewBitmap(
                     R.id.tuned_progress_img,
-                    ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent)
+                    ArtworkProcessor.createProgressBarBitmap(
+                            MediaState.getProgressFraction(), accent, AppPrefs.getMusicBarStyle(context))
             );
 
             if (style == AppPrefs.STYLE_WIDE_GLASS) {

@@ -21,6 +21,47 @@ public final class AppPrefs {
     public static final String KEY_GLASS_TINT = "glass_tint";
     public static final String KEY_GLASS_MATERIAL = "glass_material"; // 0=Regular, 1=Clear
     public static final String KEY_BACKDROP_MODE = "backdrop_mode";
+    public static final String KEY_VCLOCK_FONT = "vclock_font";
+    public static final String KEY_VCLOCK_STYLE = "vclock_style";
+    public static final String KEY_MUSIC_BAR_STYLE = "music_bar_style";
+
+    public static final int VCLOCK_FONT_SANS_BLACK = 0;
+    public static final int VCLOCK_FONT_CONDENSED = 1;
+    public static final int VCLOCK_FONT_SERIF = 2;
+    public static final int VCLOCK_FONT_MONO = 3;
+    public static final int VCLOCK_FONT_LIGHT = 4;
+
+    public static final String[] VCLOCK_FONT_LABELS = new String[]{
+            "Sans Black",
+            "Tall Condensed",
+            "Classic Serif",
+            "Tech Mono",
+            "Light Clean"
+    };
+
+    public static final int VCLOCK_STYLE_GLASS = 0;
+    public static final int VCLOCK_STYLE_OUTLINE = 1;
+    public static final int VCLOCK_STYLE_SOLID_LIGHT = 2;
+    public static final int VCLOCK_STYLE_ACCENT_GLOW = 3;
+
+    public static final String[] VCLOCK_STYLE_LABELS = new String[]{
+            "Liquid Glass",
+            "Outline Glass",
+            "Frosted Light",
+            "Accent Glow"
+    };
+
+    public static final int BAR_STYLE_GLOW_PILL = 0;
+    public static final int BAR_STYLE_WAVEFORM = 1;
+    public static final int BAR_STYLE_MINIMAL = 2;
+    public static final int BAR_STYLE_SEGMENTED = 3;
+
+    public static final String[] BAR_STYLE_LABELS = new String[]{
+            "Glow Pill",
+            "Waveform Bars",
+            "Minimal Line",
+            "Segmented Pills"
+    };
     public static final String KEY_WALLPAPER_OFFSET_Y = "wallpaper_offset_y"; // 0..100 (% of screen height)
     public static final String KEY_WALLPAPER_OFFSET_X = "wallpaper_offset_x"; // 0..100 (% of screen width)
     public static final String KEY_SELECTED_CATEGORY = "selected_category";
@@ -218,6 +259,30 @@ public final class AppPrefs {
 
     public static void setWallpaperOffsetX(Context context, int percent) {
         prefs(context).edit().putInt(KEY_WALLPAPER_OFFSET_X, Math.max(0, Math.min(100, percent))).apply();
+    }
+
+    public static int getVClockFont(Context context) {
+        return prefs(context).getInt(KEY_VCLOCK_FONT, VCLOCK_FONT_CONDENSED);
+    }
+
+    public static void setVClockFont(Context context, int font) {
+        prefs(context).edit().putInt(KEY_VCLOCK_FONT, font).apply();
+    }
+
+    public static int getVClockStyle(Context context) {
+        return prefs(context).getInt(KEY_VCLOCK_STYLE, VCLOCK_STYLE_GLASS);
+    }
+
+    public static void setVClockStyle(Context context, int style) {
+        prefs(context).edit().putInt(KEY_VCLOCK_STYLE, style).apply();
+    }
+
+    public static int getMusicBarStyle(Context context) {
+        return prefs(context).getInt(KEY_MUSIC_BAR_STYLE, BAR_STYLE_GLOW_PILL);
+    }
+
+    public static void setMusicBarStyle(Context context, int style) {
+        prefs(context).edit().putInt(KEY_MUSIC_BAR_STYLE, style).apply();
     }
 
     public static void saveStyleBounds(Context context, int style, int left, int top, int right, int bottom) {

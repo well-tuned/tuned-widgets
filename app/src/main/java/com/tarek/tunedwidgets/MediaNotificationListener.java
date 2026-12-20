@@ -68,11 +68,13 @@ public class MediaNotificationListener extends NotificationListenerService {
         @Override
         public void run() {
             if (MediaState.isPlaying) {
-                MediaState.vinylAngle = (MediaState.vinylAngle + 15f) % 360f;
-                TunedMusicWidgetProvider.refreshAllWidgets(MediaNotificationListener.this);
+                MediaState.vinylAngle = (MediaState.vinylAngle + 6f) % 360f;
+                TunedMusicWidgetProvider.refreshVinylSpinOnly(MediaNotificationListener.this);
                 MainActivity.notifyStateChanged();
+                mainHandler.postDelayed(this, 250L);
+            } else {
+                mainHandler.postDelayed(this, 1000L);
             }
-            mainHandler.postDelayed(this, 1000L);
         }
     };
 

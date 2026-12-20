@@ -3,9 +3,9 @@
     android:id="@+id/tuned_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="4dp">
+    android:padding="0dp">
 
-    <!-- Completely frameless: zero card border or background. Stacked digits themselves are Liquid Glass. -->
+    <!-- Frameless high-res Liquid Glass vertical clock filling its space without stretching -->
     <ImageView
         android:id="@+id/tuned_blurred_bg"
         android:layout_width="match_parent"

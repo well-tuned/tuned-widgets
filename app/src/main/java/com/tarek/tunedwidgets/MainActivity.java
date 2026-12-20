@@ -106,13 +106,15 @@ public class MainActivity extends Activity {
         tabTime.setOnClickListener(v -> selectCategory(AppPrefs.CATEGORY_TIME));
         tabCalendar.setOnClickListener(v -> selectCategory(AppPrefs.CATEGORY_CALENDAR));
 
-        // Music pin buttons
+        // Music pin buttons & bar style settings
+        findViewById(R.id.btn_settings_vinyl_bar).setOnClickListener(v -> showMusicBarStylePicker());
         findViewById(R.id.btn_add_vinyl).setOnClickListener(v -> pinWidget(VinylDiscWidgetProvider.class, "Music — Vinyl Disc"));
         findViewById(R.id.btn_add_wide).setOnClickListener(v -> pinWidget(WideGlassWidgetProvider.class, "Music — Wide Glass Bar"));
         findViewById(R.id.btn_add_pill).setOnClickListener(v -> pinWidget(MinimalPillWidgetProvider.class, "Music — Minimal Pill"));
 
         // Time pin buttons
         findViewById(R.id.btn_add_glass_clock_h).setOnClickListener(v -> pinWidget(GlassClockHorizontalWidgetProvider.class, "Time — Glass Digits (Horizontal)"));
+        findViewById(R.id.btn_settings_glass_clock_v).setOnClickListener(v -> showVerticalClockSettings());
         findViewById(R.id.btn_add_glass_clock_v).setOnClickListener(v -> pinWidget(GlassClockVerticalWidgetProvider.class, "Time — Glass Digits (Vertical)"));
         findViewById(R.id.btn_add_digital_clock).setOnClickListener(v -> pinWidget(DigitalClockWidgetProvider.class, "Time — Digital Glass"));
         findViewById(R.id.btn_add_analog_clock).setOnClickListener(v -> pinWidget(AnalogClockWidgetProvider.class, "Time — Analog Glass"));
@@ -190,6 +192,71 @@ public class MainActivity extends Activity {
                     AppPrefs.AppOption selected = options.get(which);
                     AppPrefs.setTargetPackage(this, selected.packageName);
                     MediaNotificationListener.requestRefresh(this);
+                    TunedMusicWidgetProvider.refreshAllWidgets(this);
+                    updateUI();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showVerticalClockSettings() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        container.setPadding(pad, pad / 2, pad, pad / 2);
+
+        TextView fontTitle = makeLabel("Digit Font");
+        container.addView(fontTitle);
+        Button fontBtn = new Button(this);
+        fontBtn.setAllCaps(false);
+        fontBtn.setText("Font: " + AppPrefs.VCLOCK_FONT_LABELS[Math.max(0, Math.min(AppPrefs.VCLOCK_FONT_LABELS.length - 1, AppPrefs.getVClockFont(this)))]);
+        fontBtn.setOnClickListener(v -> {
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Vertical Clock Font")
+                    .setSingleChoiceItems(AppPrefs.VCLOCK_FONT_LABELS, AppPrefs.getVClockFont(this), (d, which) -> {
+                        AppPrefs.setVClockFont(this, which);
+                        fontBtn.setText("Font: " + AppPrefs.VCLOCK_FONT_LABELS[which]);
+                        applyGlassChange();
+                        d.dismiss();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+        container.addView(fontBtn);
+
+        TextView styleTitle = makeLabel("Clock Visual Style");
+        container.addView(styleTitle);
+        Button styleBtn = new Button(this);
+        styleBtn.setAllCaps(false);
+        styleBtn.setText("Style: " + AppPrefs.VCLOCK_STYLE_LABELS[Math.max(0, Math.min(AppPrefs.VCLOCK_STYLE_LABELS.length - 1, AppPrefs.getVClockStyle(this)))]);
+        styleBtn.setOnClickListener(v -> {
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Vertical Clock Style")
+                    .setSingleChoiceItems(AppPrefs.VCLOCK_STYLE_LABELS, AppPrefs.getVClockStyle(this), (d, which) -> {
+                        AppPrefs.setVClockStyle(this, which);
+                        styleBtn.setText("Style: " + AppPrefs.VCLOCK_STYLE_LABELS[which]);
+                        applyGlassChange();
+                        d.dismiss();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+        container.addView(styleBtn);
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Vertical Clock Settings")
+                .setView(container)
+                .setPositiveButton("Done", null)
+                .show();
+    }
+
+    private void showMusicBarStylePicker() {
+        int current = AppPrefs.getMusicBarStyle(this);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Progress Bar Style")
+                .setSingleChoiceItems(AppPrefs.BAR_STYLE_LABELS, current, (dialog, which) -> {
+                    AppPrefs.setMusicBarStyle(this, which);
                     TunedMusicWidgetProvider.refreshAllWidgets(this);
                     updateUI();
                     dialog.dismiss();
@@ -557,7 +624,8 @@ public class MainActivity extends Activity {
             elapsed.setTextColor(accent);
             duration.setText(MediaState.formatTime(MediaState.durationMs));
             duration.setTextColor(accent);
-            progress.setImageBitmap(ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent));
+            progress.setImageBitmap(ArtworkProcessor.createProgressBarBitmap(
+                    MediaState.getProgressFraction(), accent, AppPrefs.getMusicBarStyle(this)));
 
             if (style == AppPrefs.STYLE_WIDE_GLASS) {
                 ImageButton playPause = root.findViewById(R.id.tuned_btn_play_pause);

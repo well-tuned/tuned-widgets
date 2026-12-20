@@ -199,7 +199,12 @@ public final class TunedGlassWidgets {
             case CLOCK_GLASS_VERTICAL: {
                 views = new RemoteViews(context.getPackageName(), R.layout.widget_glass_clock_vertical);
                 String[] lines = getClockLines(context, now, true);
-                Bitmap digits = MediaState.buildGlassClockBitmap(context, style, 340, 340, lines);
+                android.os.Bundle opts = manager.getAppWidgetOptions(appWidgetId);
+                int wDp = opts != null ? Math.max(96, opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 160)) : 160;
+                int hDp = opts != null ? Math.max(96, opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180)) : 180;
+                int outW = 480;
+                int outH = Math.max(320, Math.min(760, Math.round(outW * ((float) hDp / (float) wDp))));
+                Bitmap digits = MediaState.buildGlassClockBitmap(context, style, outW, outH, lines);
                 views.setImageViewBitmap(R.id.tuned_blurred_bg, digits);
                 views.setOnClickPendingIntent(
                         R.id.tuned_widget_root,

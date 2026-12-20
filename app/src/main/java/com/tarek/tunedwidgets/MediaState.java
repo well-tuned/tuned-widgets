@@ -229,6 +229,7 @@ public final class MediaState {
                 cardBounds = autoBounds;
             }
         }
+        boolean isVertical = lines != null && lines.length > 1;
         return ArtworkProcessor.createLiquidGlassClockBitmap(
                 useWallpaper ? wallpaperBitmap : null,
                 outW,
@@ -244,7 +245,9 @@ public final class MediaState {
                 dm.widthPixels,
                 dm.heightPixels,
                 AppPrefs.getWallpaperOffsetX(context),
-                AppPrefs.getWallpaperOffsetY(context)
+                AppPrefs.getWallpaperOffsetY(context),
+                isVertical ? AppPrefs.getVClockFont(context) : AppPrefs.VCLOCK_FONT_SANS_BLACK,
+                isVertical ? AppPrefs.getVClockStyle(context) : AppPrefs.VCLOCK_STYLE_GLASS
         );
     }
 
@@ -316,8 +319,8 @@ public final class MediaState {
         );
         glassClockVerticalBitmap = ArtworkProcessor.createLiquidGlassClockBitmap(
                 clockWallpaper,
-                340,
-                340,
+                480,
+                480,
                 TunedGlassWidgets.getClockLines(context, now, true),
                 blurRadius,
                 refraction,
@@ -329,7 +332,9 @@ public final class MediaState {
                 0,
                 0,
                 offsetX,
-                offsetY
+                offsetY,
+                AppPrefs.getVClockFont(context),
+                AppPrefs.getVClockStyle(context)
         );
 
         cachedAccent = accent;
