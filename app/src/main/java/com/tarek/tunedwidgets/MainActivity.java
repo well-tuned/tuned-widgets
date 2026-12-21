@@ -223,6 +223,7 @@ public class MainActivity extends Activity {
             Calendar now = Calendar.getInstance();
             String[] lines = TunedGlassWidgets.getClockLines(this, now, true);
             preview.setImageBitmap(MediaState.buildGlassClockBitmap(this, TunedGlassWidgets.CLOCK_GLASS_VERTICAL, 420, 420, lines, true));
+            preview.setImageAlpha(Math.round(AppPrefs.getVClockOpacity(this) * 2.55f));
         };
         refreshPreview.run();
 
@@ -322,6 +323,33 @@ public class MainActivity extends Activity {
         container.addView(gapLabel);
         container.addView(gapBar);
 
+        int currentOpacity = AppPrefs.getVClockOpacity(this);
+        TextView opacityLabel = makeLabel("Clock Opacity: " + currentOpacity + "%");
+        SeekBar opacityBar = new SeekBar(this);
+        opacityBar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff409cff));
+        opacityBar.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffffffff));
+        opacityBar.setMax(90); // 10% .. 100%
+        opacityBar.setProgress(Math.max(0, Math.min(90, currentOpacity - 10)));
+        opacityBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int pct = 10 + progress;
+                opacityLabel.setText("Clock Opacity: " + pct + "%");
+                AppPrefs.setVClockOpacity(MainActivity.this, pct);
+                preview.setImageAlpha(Math.round(pct * 2.55f));
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        container.addView(opacityLabel);
+        container.addView(opacityBar);
+
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(container);
 
@@ -355,6 +383,7 @@ public class MainActivity extends Activity {
             Calendar now = Calendar.getInstance();
             String[] lines = TunedGlassWidgets.getClockLines(this, now, false);
             preview.setImageBitmap(MediaState.buildGlassClockBitmap(this, TunedGlassWidgets.CLOCK_GLASS_HORIZONTAL, 640, 240, lines, true));
+            preview.setImageAlpha(Math.round(AppPrefs.getHClockOpacity(this) * 2.55f));
         };
         refreshPreview.run();
 
@@ -391,6 +420,33 @@ public class MainActivity extends Activity {
             preview.removeCallbacks(refreshPreview);
             preview.postOnAnimation(refreshPreview);
         });
+
+        int currentHOpacity = AppPrefs.getHClockOpacity(this);
+        TextView hOpacityLabel = makeLabel("Clock Opacity: " + currentHOpacity + "%");
+        SeekBar hOpacityBar = new SeekBar(this);
+        hOpacityBar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff409cff));
+        hOpacityBar.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffffffff));
+        hOpacityBar.setMax(90); // 10% .. 100%
+        hOpacityBar.setProgress(Math.max(0, Math.min(90, currentHOpacity - 10)));
+        hOpacityBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int pct = 10 + progress;
+                hOpacityLabel.setText("Clock Opacity: " + pct + "%");
+                AppPrefs.setHClockOpacity(MainActivity.this, pct);
+                preview.setImageAlpha(Math.round(pct * 2.55f));
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        container.addView(hOpacityLabel);
+        container.addView(hOpacityBar);
 
         AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Horizontal Clock Size")

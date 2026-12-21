@@ -211,7 +211,7 @@ public final class MediaState {
                     top = centerY - cardH / 2;
                     bottom = centerY + cardH / 2;
                 } else if (style == TunedMusicWidgetProvider.STYLE_VINYL_COMPACT) {
-                    left += Math.round(28f * dm.density);
+                    left += Math.round(36f * dm.density);
                 }
                 cardBounds = new int[]{left, top, right, bottom};
             }

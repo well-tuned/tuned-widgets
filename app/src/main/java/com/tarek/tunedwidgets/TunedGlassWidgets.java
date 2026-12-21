@@ -192,6 +192,7 @@ public final class TunedGlassWidgets {
                         : MediaState.buildGlassClockBitmap(context, style, 640, 240, lines);
                 views.setImageViewBitmap(R.id.tuned_blurred_bg, null);
                 views.setImageViewBitmap(R.id.clock_digits_img, digits);
+                views.setInt(R.id.clock_digits_img, "setImageAlpha", Math.round(AppPrefs.getHClockOpacity(context) * 2.55f));
                 views.setOnClickPendingIntent(
                         R.id.tuned_widget_root,
                         createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 28)
@@ -210,6 +211,7 @@ public final class TunedGlassWidgets {
                         : MediaState.buildGlassClockBitmap(context, style, outW, outH, lines);
                 views.setImageViewBitmap(R.id.tuned_blurred_bg, null);
                 views.setImageViewBitmap(R.id.clock_digits_img, digits);
+                views.setInt(R.id.clock_digits_img, "setImageAlpha", Math.round(AppPrefs.getVClockOpacity(context) * 2.55f));
                 views.setOnClickPendingIntent(
                         R.id.tuned_widget_root,
                         createOpenIntent(context, providerClass, ACTION_OPEN_CLOCK, appWidgetId, 29)

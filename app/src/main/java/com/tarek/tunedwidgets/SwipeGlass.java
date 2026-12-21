@@ -79,6 +79,8 @@ final class SwipeGlass {
         intent.putExtra("dispersion", AppPrefs.getGlassDispersion(context));
         intent.putExtra("tint", AppPrefs.getGlassTint(context));
         intent.putExtra("frost", AppPrefs.getGlassMaterial(context) == AppPrefs.MATERIAL_REGULAR);
+        intent.putExtra("vClockOpacity", AppPrefs.getVClockOpacity(context));
+        intent.putExtra("hClockOpacity", AppPrefs.getHClockOpacity(context));
         SharedPreferences prefs = AppPrefs.prefs(context);
         for (String key : new String[]{"shade","lens","saturation","contrast","rim","angle","glow","width"}) {
             if (prefs.contains(key)) intent.putExtra(key, prefs.getInt(key, 0));

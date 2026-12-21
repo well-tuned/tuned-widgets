@@ -25,8 +25,10 @@ public final class AppPrefs {
     public static final String KEY_VCLOCK_STYLE = "vclock_style";
     public static final String KEY_VCLOCK_SIZE = "vclock_size";
     public static final String KEY_VCLOCK_GAP = "vclock_gap";
+    public static final String KEY_VCLOCK_OPACITY = "vclock_opacity";
     public static final String KEY_HCLOCK_SIZE = "hclock_size";
     public static final String KEY_HCLOCK_SPACING = "hclock_spacing";
+    public static final String KEY_HCLOCK_OPACITY = "hclock_opacity";
     public static final String KEY_MUSIC_BAR_STYLE = "music_bar_style";
 
     public static final int VCLOCK_FONT_SANS_BLACK = 0;
@@ -301,6 +303,14 @@ public final class AppPrefs {
         prefs(context).edit().putInt(KEY_VCLOCK_GAP, Math.max(2, Math.min(24, percent))).apply();
     }
 
+    public static int getVClockOpacity(Context context) {
+        return prefs(context).getInt(KEY_VCLOCK_OPACITY, 100);
+    }
+
+    public static void setVClockOpacity(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_VCLOCK_OPACITY, Math.max(10, Math.min(100, percent))).apply();
+    }
+
     public static int getHClockSize(Context context) {
         return prefs(context).getInt(KEY_HCLOCK_SIZE, 100);
     }
@@ -315,6 +325,14 @@ public final class AppPrefs {
 
     public static void setHClockSpacing(Context context, int percent) {
         prefs(context).edit().putInt(KEY_HCLOCK_SPACING, Math.max(0, Math.min(30, percent))).apply();
+    }
+
+    public static int getHClockOpacity(Context context) {
+        return prefs(context).getInt(KEY_HCLOCK_OPACITY, 100);
+    }
+
+    public static void setHClockOpacity(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_HCLOCK_OPACITY, Math.max(10, Math.min(100, percent))).apply();
     }
 
     public static int getMusicBarStyle(Context context) {
