@@ -23,8 +23,11 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_PREV = "com.tarek.tunedwidgets.ACTION_PREV";
     public static final String ACTION_OPEN_APP = "com.tarek.tunedwidgets.ACTION_OPEN_APP";
 
+    public static final int STYLE_VINYL_COMPACT = 15;
+
     private static final Class<?>[] ALL_PROVIDERS = new Class<?>[]{
             VinylDiscWidgetProvider.class,
+            VinylCompactWidgetProvider.class,
             WideGlassWidgetProvider.class,
             MinimalPillWidgetProvider.class
     };
@@ -70,32 +73,60 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    public static boolean hasActiveVinylWidgets(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        if (manager == null) {
+            return false;
+        }
+        int[] big = manager.getAppWidgetIds(new ComponentName(context, VinylDiscWidgetProvider.class));
+        int[] compact = manager.getAppWidgetIds(new ComponentName(context, VinylCompactWidgetProvider.class));
+        return (big != null && big.length > 0) || (compact != null && compact.length > 0);
+    }
+
     /**
-     * Lightweight partial update that ONLY spins the vinyl disc & updates elapsed/progress
-     * without re-rendering the entire Liquid Glass card backdrop!
+     * Ultra-lightweight partial update that spins the cached 192x192 vinyl disc at high FPS
+     * and optionally refreshes the progress bar / elapsed time without touching the glass backdrop.
      */
     public static void refreshVinylSpinOnly(Context context) {
+        refreshVinylSpinOnly(context, true, true);
+    }
+
+    public static void refreshVinylSpinOnly(Context context, boolean updateBar, boolean updateTime) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (manager == null) {
             return;
         }
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, VinylDiscWidgetProvider.class));
-        if (ids == null || ids.length == 0) {
+        int[] bigIds = manager.getAppWidgetIds(new ComponentName(context, VinylDiscWidgetProvider.class));
+        int[] compactIds = manager.getAppWidgetIds(new ComponentName(context, VinylCompactWidgetProvider.class));
+        boolean hasBig = bigIds != null && bigIds.length > 0;
+        boolean hasCompact = compactIds != null && compactIds.length > 0;
+        if (!hasBig && !hasCompact) {
             return;
         }
-        MediaState.ensureBitmaps(context);
-        int accent = MediaState.accentColor;
-        int barStyle = AppPrefs.getMusicBarStyle(context);
         Bitmap vinyl = MediaState.createSpinningVinylBitmap(context);
-        Bitmap bar = ArtworkProcessor.createProgressBarBitmap(MediaState.getProgressFraction(), accent, barStyle);
-        String elapsed = MediaState.formatTime(MediaState.getLivePositionMs());
+        Bitmap bar = updateBar
+                ? ArtworkProcessor.createProgressBarBitmap(
+                        MediaState.getProgressFraction(), MediaState.accentColor, AppPrefs.getMusicBarStyle(context))
+                : null;
+        String elapsed = updateTime ? MediaState.formatTime(MediaState.getLivePositionMs()) : null;
 
-        for (int id : ids) {
-            RemoteViews partial = new RemoteViews(context.getPackageName(), R.layout.widget_tuned_music);
-            partial.setImageViewBitmap(R.id.tuned_disc_art, vinyl);
-            partial.setImageViewBitmap(R.id.tuned_progress_img, bar);
-            partial.setTextViewText(R.id.tuned_elapsed, elapsed);
-            manager.partiallyUpdateAppWidget(id, partial);
+        if (hasBig) {
+            for (int id : bigIds) {
+                RemoteViews partial = new RemoteViews(context.getPackageName(), R.layout.widget_tuned_music);
+                partial.setImageViewBitmap(R.id.tuned_disc_art, vinyl);
+                if (bar != null) partial.setImageViewBitmap(R.id.tuned_progress_img, bar);
+                if (elapsed != null) partial.setTextViewText(R.id.tuned_elapsed, elapsed);
+                manager.partiallyUpdateAppWidget(id, partial);
+            }
+        }
+        if (hasCompact) {
+            for (int id : compactIds) {
+                RemoteViews partial = new RemoteViews(context.getPackageName(), R.layout.widget_vinyl_compact);
+                partial.setImageViewBitmap(R.id.tuned_disc_art, vinyl);
+                if (bar != null) partial.setImageViewBitmap(R.id.tuned_progress_img, bar);
+                if (elapsed != null) partial.setTextViewText(R.id.tuned_elapsed, elapsed);
+                manager.partiallyUpdateAppWidget(id, partial);
+            }
         }
     }
 
@@ -115,6 +146,9 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
     }
 
     private static int styleForProvider(Class<?> cls) {
+        if (cls == VinylCompactWidgetProvider.class) {
+            return STYLE_VINYL_COMPACT;
+        }
         if (cls == WideGlassWidgetProvider.class) {
             return AppPrefs.STYLE_WIDE_GLASS;
         }
@@ -135,7 +169,9 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         int accent = MediaState.accentColor;
 
         int layoutRes;
-        if (style == AppPrefs.STYLE_WIDE_GLASS) {
+        if (style == STYLE_VINYL_COMPACT) {
+            layoutRes = R.layout.widget_vinyl_compact;
+        } else if (style == AppPrefs.STYLE_WIDE_GLASS) {
             layoutRes = R.layout.widget_wide_glass;
         } else if (style == AppPrefs.STYLE_MINIMAL_PILL) {
             layoutRes = R.layout.widget_minimal_pill;
@@ -149,7 +185,7 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.tuned_btn_next, createBroadcastPendingIntent(context, providerClass, ACTION_NEXT, appWidgetId, 13 + style * 10));
 
         views.setTextViewText(R.id.tuned_title, MediaState.title);
-        views.setTextColor(R.id.tuned_title, style == AppPrefs.STYLE_VINYL_DISC ? accent : 0xFFFFFFFF);
+        views.setTextColor(R.id.tuned_title, (style == AppPrefs.STYLE_VINYL_DISC || style == STYLE_VINYL_COMPACT) ? accent : 0xFFFFFFFF);
         views.setTextViewText(R.id.tuned_artist, MediaState.artist);
 
         Bitmap widgetGlassBg = buildPerWidgetGlassBackground(context, appWidgetId, style, accent);
@@ -197,8 +233,9 @@ public abstract class TunedMusicWidgetProvider extends AppWidgetProvider {
     }
 
     private static Bitmap buildPerWidgetGlassBackground(Context context, int appWidgetId, int style, int accent) {
-        int outH = style == AppPrefs.STYLE_MINIMAL_PILL ? 150 : 220;
-        float corner = style == AppPrefs.STYLE_MINIMAL_PILL ? 75f : 48f;
+        boolean isPill = (style == AppPrefs.STYLE_MINIMAL_PILL || style == STYLE_VINYL_COMPACT);
+        int outH = isPill ? 148 : 220;
+        float corner = isPill ? 74f : 48f;
         return MediaState.buildWidgetGlassBackground(context, style, 640, outH, corner);
     }
 

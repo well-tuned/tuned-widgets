@@ -5,11 +5,23 @@
     android:layout_height="match_parent"
     android:padding="4dp">
 
-    <!-- Completely frameless: zero card border or background. The digits themselves are Liquid Glass. -->
+    <!-- Live SwipeGlass Liquid Glass card (transparent 1x1 when tunedwallpaper draws live panel) -->
     <ImageView
         android:id="@+id/tuned_blurred_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="Tuned Glass 13"
+        android:scaleType="fitXY" />
+
+    <!-- Crisp optical clock digits floating above the live moving glass card -->
+    <ImageView
+        android:id="@+id/clock_digits_img"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
         android:scaleType="fitCenter" />
 </FrameLayout>

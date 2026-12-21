@@ -10,7 +10,9 @@ import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
@@ -31,6 +33,10 @@ public class MediaNotificationListener extends NotificationListenerService {
     private static volatile MediaNotificationListener instance = null;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private HandlerThread spinThread;
+    private Handler spinHandler;
+    private PowerManager powerManager;
+    private int spinTickCount = 0;
     private MediaSessionManager sessionManager;
 
     private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener =
@@ -67,16 +73,53 @@ public class MediaNotificationListener extends NotificationListenerService {
     private final Runnable tickRunnable = new Runnable() {
         @Override
         public void run() {
-            if (MediaState.isPlaying) {
+            Handler h = spinHandler;
+            if (h == null) {
+                return;
+            }
+            boolean screenOn = powerManager == null || powerManager.isInteractive();
+            if (screenOn && MediaState.isPlaying) {
+                spinTickCount++;
                 MediaState.vinylAngle = (MediaState.vinylAngle + 1f) % 360f;
-                TunedMusicWidgetProvider.refreshVinylSpinOnly(MediaNotificationListener.this);
-                MainActivity.notifyStateChanged();
-                mainHandler.postDelayed(this, 250L);
+                if (TunedMusicWidgetProvider.hasActiveVinylWidgets(MediaNotificationListener.this)) {
+                    boolean squiggly = AppPrefs.getMusicBarStyle(MediaNotificationListener.this) == AppPrefs.BAR_STYLE_SQUIGGLY;
+                    boolean updateBar = squiggly ? (spinTickCount % 2 == 0) : (spinTickCount % 8 == 0);
+                    boolean updateTime = (spinTickCount % 15 == 0);
+                    TunedMusicWidgetProvider.refreshVinylSpinOnly(
+                            MediaNotificationListener.this, updateBar, updateTime);
+                }
+                if (spinTickCount % 4 == 0) {
+                    MainActivity.notifyStateChanged();
+                }
+                // ~15 FPS (66ms) on a dedicated background thread using pre-baked double-buffered layers
+                h.postDelayed(this, 66L);
             } else {
-                mainHandler.postDelayed(this, 1000L);
+                h.postDelayed(this, screenOn ? 500L : 1500L);
             }
         }
     };
+
+    private void startSpinLoop() {
+        if (spinThread == null) {
+            spinThread = new HandlerThread("vinyl-spin");
+            spinThread.start();
+            spinHandler = new Handler(spinThread.getLooper());
+        }
+        powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        spinHandler.removeCallbacks(tickRunnable);
+        spinHandler.post(tickRunnable);
+    }
+
+    private void stopSpinLoop() {
+        if (spinHandler != null) {
+            spinHandler.removeCallbacks(tickRunnable);
+            spinHandler = null;
+        }
+        if (spinThread != null) {
+            spinThread.quitSafely();
+            spinThread = null;
+        }
+    }
 
     public static boolean isPermissionGranted(Context context) {
         String flat = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
@@ -189,14 +232,13 @@ public class MediaNotificationListener extends NotificationListenerService {
             } catch (SecurityException ignored) {
             }
         }
-        mainHandler.removeCallbacks(tickRunnable);
-        mainHandler.post(tickRunnable);
+        startSpinLoop();
     }
 
     @Override
     public void onListenerDisconnected() {
         super.onListenerDisconnected();
-        mainHandler.removeCallbacks(tickRunnable);
+        stopSpinLoop();
         if (sessionManager != null) {
             sessionManager.removeOnActiveSessionsChangedListener(sessionsListener);
         }
@@ -206,7 +248,7 @@ public class MediaNotificationListener extends NotificationListenerService {
 
     @Override
     public void onDestroy() {
-        mainHandler.removeCallbacks(tickRunnable);
+        stopSpinLoop();
         if (sessionManager != null) {
             sessionManager.removeOnActiveSessionsChangedListener(sessionsListener);
         }

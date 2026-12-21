@@ -53,14 +53,11 @@ final class SwipeGlass {
         int i = 0;
         if (live) for (Map.Entry<Integer, Integer> entry : pages.entrySet()) {
             int style = entry.getKey();
-            if (style == TunedGlassWidgets.CLOCK_GLASS_HORIZONTAL || style == TunedGlassWidgets.CLOCK_GLASS_VERTICAL) {
-                continue;
-            }
             int[] b = AppPrefs.getStyleBounds(context, style + 100);
             if (b == null) continue;
             data[i++] = entry.getValue();
             for (int coordinate : b) data[i++] = coordinate;
-            data[i++] = style == 2 || style == 5 || style == 8 ? 50 : 21;
+            data[i++] = (style == 2 || style == 5 || style == 8 || style == TunedMusicWidgetProvider.STYLE_VINYL_COMPACT) ? 50 : 21;
         }
         Intent intent = new Intent("com.tarek.tunedwallpaper.GLASS");
         intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);

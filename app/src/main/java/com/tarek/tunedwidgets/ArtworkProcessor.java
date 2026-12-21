@@ -58,17 +58,14 @@ public final class ArtworkProcessor {
         return createCircularDiscBitmap(source, borderColor, 0f, false);
     }
 
-    public static Bitmap createCircularDiscBitmap(Bitmap source, int borderColor, float rotationDegrees, boolean showVinylHole) {
-        int size = 320;
+    /**
+     * Pre-renders ONLY the rotating circular artwork/grooved vinyl layer once per track.
+     */
+    public static Bitmap createVinylBaseLayer(Bitmap source, int size) {
         Bitmap output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
         float radius = size / 2f;
-        float strokeWidth = 7f;
-
-        canvas.save();
-        if (rotationDegrees != 0f) {
-            canvas.rotate(rotationDegrees, radius, radius);
-        }
+        float strokeWidth = Math.max(4f, size * (7f / 320f));
 
         if (source != null && !source.isRecycled()) {
             Bitmap scaled = centerCropSquare(source, size);
@@ -79,7 +76,7 @@ public final class ArtworkProcessor {
                 scaled.recycle();
             }
         } else {
-            // Neutral smoked-glass vinyl record (no purple tint)
+            // Neutral smoked-glass vinyl record with subtle asymmetric groove notches so spinning reads clearly
             Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             bgPaint.setShader(new RadialGradient(
                     radius * 0.72f, radius * 0.64f, radius * 1.15f,
@@ -91,40 +88,59 @@ public final class ArtworkProcessor {
 
             Paint groovePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             groovePaint.setStyle(Paint.Style.STROKE);
-            groovePaint.setStrokeWidth(2f);
-            groovePaint.setColor(0x26FFFFFF);
+            groovePaint.setStrokeWidth(Math.max(1.2f, size * (2f / 320f)));
+            groovePaint.setColor(0x28FFFFFF);
             canvas.drawCircle(radius, radius, radius * 0.80f, groovePaint);
             canvas.drawCircle(radius, radius, radius * 0.67f, groovePaint);
             canvas.drawCircle(radius, radius, radius * 0.54f, groovePaint);
             canvas.drawCircle(radius, radius, radius * 0.41f, groovePaint);
 
-            // Subtle diagonal specular reflection on the vinyl surface
             Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
             sheen.setShader(new LinearGradient(
                     0f, 0f, size, size,
-                    new int[]{0x28FFFFFF, 0x00FFFFFF, 0x16FFFFFF},
+                    new int[]{0x30FFFFFF, 0x00FFFFFF, 0x1AFFFFFF},
                     new float[]{0f, 0.48f, 1f},
                     Shader.TileMode.CLAMP
             ));
             canvas.drawCircle(radius, radius, radius - strokeWidth / 2f, sheen);
         }
+        return output;
+    }
 
-        canvas.restore();
+    /**
+     * Pre-renders the stationary center vinyl hole, accent ring, glass sheen, and crisp outer frosted rim.
+     */
+    public static Bitmap createVinylOverlayLayer(int size, int borderColor, boolean showVinylHole) {
+        Bitmap output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(output);
+        float radius = size / 2f;
+        float strokeWidth = Math.max(4f, size * (7f / 320f));
+        float s = size / 320f;
+
+        // Subtle stationary light reflection locked to top-left source while the disc spins underneath
+        Paint topSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+        topSheen.setShader(new LinearGradient(
+                0f, 0f, size, size,
+                new int[]{0x22FFFFFF, 0x00FFFFFF, 0x10FFFFFF},
+                new float[]{0f, 0.46f, 1f},
+                Shader.TileMode.CLAMP
+        ));
+        canvas.drawCircle(radius, radius, radius - strokeWidth / 2f, topSheen);
 
         if (showVinylHole) {
             Paint outerRing = new Paint(Paint.ANTI_ALIAS_FLAG);
             outerRing.setColor(0x55000000);
-            canvas.drawCircle(radius, radius, 26f, outerRing);
+            canvas.drawCircle(radius, radius, 26f * s, outerRing);
 
             Paint glassRing = new Paint(Paint.ANTI_ALIAS_FLAG);
             glassRing.setStyle(Paint.Style.STROKE);
-            glassRing.setStrokeWidth(2.5f);
+            glassRing.setStrokeWidth(Math.max(1.5f, 2.5f * s));
             glassRing.setColor(withAlpha(borderColor, 0xCC));
-            canvas.drawCircle(radius, radius, 21f, glassRing);
+            canvas.drawCircle(radius, radius, 21f * s, glassRing);
 
             Paint holePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             holePaint.setColor(0xFF0D0E12);
-            canvas.drawCircle(radius, radius, 11f, holePaint);
+            canvas.drawCircle(radius, radius, 11f * s, holePaint);
         }
 
         // Crisp iOS frosted glass rim ring
@@ -138,7 +154,28 @@ public final class ArtworkProcessor {
                 Shader.TileMode.CLAMP
         ));
         canvas.drawCircle(radius, radius, radius - strokeWidth / 2f, borderPaint);
+        return output;
+    }
 
+    public static Bitmap createCircularDiscBitmap(Bitmap source, int borderColor, float rotationDegrees, boolean showVinylHole) {
+        int size = 320;
+        Bitmap base = createVinylBaseLayer(source, size);
+        Bitmap overlay = createVinylOverlayLayer(size, borderColor, showVinylHole);
+        Bitmap output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(output);
+        float radius = size / 2f;
+        Paint filterPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+        canvas.save();
+        if (rotationDegrees != 0f) {
+            canvas.rotate(rotationDegrees, radius, radius);
+        }
+        canvas.drawBitmap(base, 0f, 0f, filterPaint);
+        canvas.restore();
+        canvas.drawBitmap(overlay, 0f, 0f, null);
+
+        base.recycle();
+        overlay.recycle();
         return output;
     }
 

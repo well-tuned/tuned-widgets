@@ -3,6 +3,9 @@ package com.tarek.tunedwidgets;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
@@ -55,10 +58,33 @@ public final class MediaState {
     private static int cachedVClockSize = -1;
     private static int cachedVClockGap = -1;
 
+    private static final int VINYL_SPIN_SIZE = 192;
+    private static final Object VINYL_LOCK = new Object();
+    private static final Paint VINYL_FILTER_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private static volatile Bitmap vinylBaseLayer = null;
+    private static volatile Bitmap vinylOverlayLayer = null;
+    private static Bitmap vinylFrameA = null;
+    private static Bitmap vinylFrameB = null;
+    private static boolean useVinylFrameA = true;
+
     private MediaState() {
     }
 
     public static boolean loadWallpaperFromProvider(Context context) {
+        if (context == null) {
+            return false;
+        }
+        String authority = WALLPAPER_PROVIDER_URI.getAuthority();
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        if (authority == null || pm == null) {
+            return false;
+        }
+        android.content.pm.ProviderInfo providerInfo = android.os.Build.VERSION.SDK_INT >= 33
+                ? pm.resolveContentProvider(authority, android.content.pm.PackageManager.ComponentInfoFlags.of(0))
+                : pm.resolveContentProvider(authority, 0);
+        if (providerInfo == null) {
+            return false;
+        }
         try (InputStream is = context.getContentResolver().openInputStream(WALLPAPER_PROVIDER_URI)) {
             if (is == null) {
                 return false;
@@ -184,6 +210,8 @@ public final class MediaState {
                     int centerY = (top + bottom) / 2;
                     top = centerY - cardH / 2;
                     bottom = centerY + cardH / 2;
+                } else if (style == TunedMusicWidgetProvider.STYLE_VINYL_COMPACT) {
+                    left += Math.round(28f * dm.density);
                 }
                 cardBounds = new int[]{left, top, right, bottom};
             }
@@ -217,7 +245,7 @@ public final class MediaState {
         if (style == AppPrefs.STYLE_VINYL_DISC || style == AppPrefs.STYLE_WIDE_GLASS) {
             return blurredBgBitmap;
         }
-        if (style == AppPrefs.STYLE_MINIMAL_PILL) {
+        if (style == AppPrefs.STYLE_MINIMAL_PILL || style == TunedMusicWidgetProvider.STYLE_VINYL_COMPACT) {
             return blurredPillBgBitmap;
         }
         return ArtworkProcessor.createPureIosGlassCardBitmap(
@@ -229,8 +257,13 @@ public final class MediaState {
      * Builds a frameless Liquid Glass clock bitmap directly from the aligned wallpaper (or pure optical sheen fallback).
      */
     public static Bitmap buildGlassClockBitmap(Context context, int style, int outW, int outH, String[] lines) {
+        return buildGlassClockBitmap(context, style, outW, outH, lines, false);
+    }
+
+    public static Bitmap buildGlassClockBitmap(Context context, int style, int outW, int outH, String[] lines, boolean overlayOnGlassCard) {
         ensureBitmaps(context);
-        boolean useWallpaper = AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
+        boolean useWallpaper = !overlayOnGlassCard
+                && AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS
                 && wallpaperBitmap != null
                 && !wallpaperBitmap.isRecycled();
         DisplayMetrics dm = context.getResources().getDisplayMetrics();
@@ -278,6 +311,10 @@ public final class MediaState {
             int offsetY
     ) {
         discBitmap = ArtworkProcessor.createCircularDiscBitmap(rawArt, accent);
+        synchronized (VINYL_LOCK) {
+            vinylBaseLayer = ArtworkProcessor.createVinylBaseLayer(rawArt, VINYL_SPIN_SIZE);
+            vinylOverlayLayer = ArtworkProcessor.createVinylOverlayLayer(VINYL_SPIN_SIZE, accent, true);
+        }
         squareArtBitmap = ArtworkProcessor.createRoundedSquareArtBitmap(rawArt, 220, 34f, accent);
         analogDialBitmap = ArtworkProcessor.createAnalogDialBitmap(360, accent);
         monthGridBitmap = ArtworkProcessor.createCalendarMonthGridBitmap(460, 260, accent);
@@ -313,13 +350,12 @@ public final class MediaState {
         }
 
         Calendar now = Calendar.getInstance();
-        Bitmap clockWallpaper = hasWallpaper ? wallpaperBitmap : null;
         int hClockSize = AppPrefs.getHClockSize(context);
         int hClockSpacing = AppPrefs.getHClockSpacing(context);
         int vClockSize = AppPrefs.getVClockSize(context);
         int vClockGap = AppPrefs.getVClockGap(context);
         glassClockHorizontalBitmap = ArtworkProcessor.createLiquidGlassClockBitmap(
-                clockWallpaper,
+                null,
                 640,
                 240,
                 TunedGlassWidgets.getClockLines(context, now, false),
@@ -340,7 +376,7 @@ public final class MediaState {
                 hClockSpacing
         );
         glassClockVerticalBitmap = ArtworkProcessor.createLiquidGlassClockBitmap(
-                clockWallpaper,
+                null,
                 480,
                 480,
                 TunedGlassWidgets.getClockLines(context, now, true),
@@ -378,7 +414,30 @@ public final class MediaState {
     }
 
     public static Bitmap createSpinningVinylBitmap(Context context) {
-        return ArtworkProcessor.createCircularDiscBitmap(rawArt, accentColor, vinylAngle, true);
+        synchronized (VINYL_LOCK) {
+            if (vinylBaseLayer == null || vinylBaseLayer.isRecycled()
+                    || vinylOverlayLayer == null || vinylOverlayLayer.isRecycled()) {
+                vinylBaseLayer = ArtworkProcessor.createVinylBaseLayer(rawArt, VINYL_SPIN_SIZE);
+                vinylOverlayLayer = ArtworkProcessor.createVinylOverlayLayer(VINYL_SPIN_SIZE, accentColor, true);
+            }
+            if (vinylFrameA == null || vinylFrameA.isRecycled()) {
+                vinylFrameA = Bitmap.createBitmap(VINYL_SPIN_SIZE, VINYL_SPIN_SIZE, Bitmap.Config.ARGB_8888);
+            }
+            if (vinylFrameB == null || vinylFrameB.isRecycled()) {
+                vinylFrameB = Bitmap.createBitmap(VINYL_SPIN_SIZE, VINYL_SPIN_SIZE, Bitmap.Config.ARGB_8888);
+            }
+            Bitmap dst = useVinylFrameA ? vinylFrameA : vinylFrameB;
+            useVinylFrameA = !useVinylFrameA;
+            Canvas canvas = new Canvas(dst);
+            canvas.drawColor(0, PorterDuff.Mode.CLEAR);
+            float r = VINYL_SPIN_SIZE / 2f;
+            canvas.save();
+            canvas.rotate(vinylAngle, r, r);
+            canvas.drawBitmap(vinylBaseLayer, 0f, 0f, VINYL_FILTER_PAINT);
+            canvas.restore();
+            canvas.drawBitmap(vinylOverlayLayer, 0f, 0f, null);
+            return dst;
+        }
     }
 
     public static long getLivePositionMs() {

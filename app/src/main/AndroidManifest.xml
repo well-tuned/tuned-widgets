@@ -8,6 +8,7 @@
     <queries>
         <intent><action android:name="android.service.wallpaper.WallpaperService" /></intent>
         <package android:name="com.tarek.tunedwallpaper" />
+        <provider android:authorities="com.tarek.tunedwallpaper.provider" />
         <package android:name="app.morphe.android.apps.youtube.music" />
         <package android:name="app.revanced.android.apps.youtube.music" />
         <package android:name="com.google.android.apps.youtube.music" />
@@ -91,6 +92,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/tuned_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".VinylCompactWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_vinyl_compact_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/vinyl_compact_widget_info" />
         </receiver>
 
         <receiver

@@ -17,6 +17,11 @@ public class GlassClockHorizontalWidgetProvider extends AppWidgetProvider {
     }
 
     @Override
+    public void onDeleted(Context context, int[] appWidgetIds) {
+        SwipeGlass.forget(appWidgetIds);
+    }
+
+    @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
         for (int id : appWidgetIds) {
             TunedGlassWidgets.updateWidget(context, appWidgetManager, id, TunedGlassWidgets.CLOCK_GLASS_HORIZONTAL, getClass());

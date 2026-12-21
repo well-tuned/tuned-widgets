@@ -3,13 +3,22 @@
     android:id="@+id/tuned_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="0dp">
+    android:padding="4dp">
 
-    <!-- Frameless high-res Liquid Glass vertical clock filling its space without stretching -->
+    <!-- Live SwipeGlass Liquid Glass card (transparent 1x1 when tunedwallpaper draws live panel) -->
     <ImageView
         android:id="@+id/tuned_blurred_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="Tuned Glass 14"
+        android:scaleType="fitXY" />
+
+    <!-- Crisp optical vertical clock digits floating above the live moving glass card -->
+    <ImageView
+        android:id="@+id/clock_digits_img"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:padding="10dp"
         android:scaleType="fitCenter" />
 </FrameLayout>
