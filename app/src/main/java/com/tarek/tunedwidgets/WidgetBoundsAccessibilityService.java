@@ -19,6 +19,13 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
     private static WidgetBoundsAccessibilityService active;
 
     @Override protected void onServiceConnected() {
+        if (active != this) {
+            android.content.IntentFilter time = new android.content.IntentFilter(android.content.Intent.ACTION_TIME_TICK);
+            time.addAction(android.content.Intent.ACTION_TIME_CHANGED);
+            time.addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED);
+            time.addAction(android.content.Intent.ACTION_SCREEN_ON);
+            registerReceiver(clock, time);
+        }
         active = this;
         afterSwipe();
     }
@@ -26,11 +33,18 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
     @Override public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         if (active == this) {
+            unregisterReceiver(clock);
             active = null;
             SwipeGlass.disconnect(this);
         }
         super.onDestroy();
     }
+
+    private final android.content.BroadcastReceiver clock = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context context, android.content.Intent intent) {
+            if (!moving && ClockTickScheduler.hasActiveClockWidgets(context)) SwipeGlass.tick(context);
+        }
+    };
 
     private boolean moving;
     private final Runnable resumeScanning = () -> {

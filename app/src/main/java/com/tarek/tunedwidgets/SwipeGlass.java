@@ -12,6 +12,12 @@ final class SwipeGlass {
     private static final Map<Integer, Integer> styles = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<Integer, Integer> pages = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile boolean enabled;
+    private static int revision;
+    private static int currentPage, pageCount;
+
+    static void tick(Context context) {
+        if (currentPage > 0) sync(context, currentPage, pageCount, java.util.Collections.emptyMap());
+    }
 
     static void track(int id, int style) {
         styles.put(id, style);
@@ -25,6 +31,8 @@ final class SwipeGlass {
     }
 
     static void disconnect(Context context) {
+        revision++;
+        currentPage = 0;
         enabled = false;
         pages.clear();
         Intent clear = new Intent("com.tarek.tunedwallpaper.GLASS");
@@ -42,13 +50,17 @@ final class SwipeGlass {
         android.app.WallpaperInfo info = WallpaperManager.getInstance(context).getWallpaperInfo();
         boolean live = android.os.Build.VERSION.SDK_INT >= 33 && info != null && "com.tarek.tunedwallpaper".equals(info.getPackageName())
                 && AppPrefs.getBackdropMode(context) == AppPrefs.BACKDROP_LIQUID_GLASS;
-        boolean changed = enabled != live;
-        enabled = live;
+        currentPage = page;
+        pageCount = count;
+        int version = ++revision;
+        boolean changed = enabled && !live;
+        if (!live) enabled = false;
         Map<Integer, Integer> previous = new HashMap<>(pages);
         // HyperOS can expose an empty page while its widgets are still animating.
         // Reassign on discovery and remove deleted instances in forget().
         pages.entrySet().removeIf(entry -> entry.getValue() > count);
         for (int style : visible.keySet()) pages.put(style, page);
+        Intent intent = new Intent("com.tarek.tunedwallpaper.GLASS");
         int[] data = new int[live ? pages.size() * 6 : 0];
         int i = 0;
         if (live) for (Map.Entry<Integer, Integer> entry : pages.entrySet()) {
@@ -57,9 +69,8 @@ final class SwipeGlass {
             if (b == null) continue;
             data[i++] = entry.getValue();
             for (int coordinate : b) data[i++] = coordinate;
-            data[i++] = (style == 2 || style == 5 || style == 8 || style == TunedMusicWidgetProvider.STYLE_VINYL_COMPACT) ? 50 : 21;
+            data[i++] = GlassShape.encode(context, intent, style, b);
         }
-        Intent intent = new Intent("com.tarek.tunedwallpaper.GLASS");
         intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         intent.setPackage("com.tarek.tunedwallpaper");
         intent.putExtra("page", page).putExtra("count", count).putExtra("panels", java.util.Arrays.copyOf(data, i));
@@ -72,7 +83,18 @@ final class SwipeGlass {
         for (String key : new String[]{"shade","lens","saturation","contrast","rim","angle","glow","width"}) {
             if (prefs.contains(key)) intent.putExtra(key, prefs.getInt(key, 0));
         }
-        context.sendBroadcast(intent, "com.tarek.tunedwallpaper.SYNC");
+        Context app = context.getApplicationContext();
+        app.sendOrderedBroadcast(intent, "com.tarek.tunedwallpaper.SYNC",
+                new android.content.BroadcastReceiver() {
+                    @Override public void onReceive(Context ignored, Intent result) {
+                        if (version != revision) return;
+                        boolean rendered = live && getResultCode() == android.app.Activity.RESULT_OK;
+                        if (enabled != rendered) {
+                            enabled = rendered;
+                            TunedMusicWidgetProvider.refreshAllWidgets(app);
+                        }
+                    }
+                }, null, android.app.Activity.RESULT_CANCELED, null, null);
         return changed || !previous.equals(pages);
     }
 }

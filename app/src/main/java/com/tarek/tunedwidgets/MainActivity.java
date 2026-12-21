@@ -812,13 +812,8 @@ public class MainActivity extends Activity {
         ((TextView) previewTimePill.findViewById(R.id.clock_time)).setTextColor(accent);
         ((TextView) previewTimePill.findViewById(R.id.clock_zone)).setText(zone);
 
-        ((ImageView) previewGlassClockH.findViewById(R.id.tuned_blurred_bg))
-                .setImageBitmap(ArtworkProcessor.createPureIosGlassCardBitmap(
-                        640, 220, 48f, AppPrefs.getGlassTint(this), AppPrefs.getGlassMaterial(this)));
         ((ImageView) previewGlassClockH.findViewById(R.id.clock_digits_img))
                 .setImageBitmap(MediaState.glassClockHorizontalBitmap);
-        ((ImageView) previewGlassClockV.findViewById(R.id.tuned_blurred_bg))
-                .setImageBitmap(MediaState.squareGlassBgBitmap);
         ((ImageView) previewGlassClockV.findViewById(R.id.clock_digits_img))
                 .setImageBitmap(MediaState.glassClockVerticalBitmap);
     }

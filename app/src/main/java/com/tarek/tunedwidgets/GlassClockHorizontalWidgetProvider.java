@@ -33,7 +33,9 @@ public class GlassClockHorizontalWidgetProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         if (intent != null && ClockTickScheduler.ACTION_GLASS_CLOCK_TICK.equals(intent.getAction())) {
-            TunedGlassWidgets.refreshAllTimeAndCalendarWidgets(context);
+            if (!SwipeGlass.draws(TunedGlassWidgets.CLOCK_GLASS_VERTICAL) && !SwipeGlass.draws(TunedGlassWidgets.CLOCK_GLASS_HORIZONTAL)) {
+                TunedGlassWidgets.refreshAllTimeAndCalendarWidgets(context);
+            }
             ClockTickScheduler.scheduleNextTick(context);
             return;
         }

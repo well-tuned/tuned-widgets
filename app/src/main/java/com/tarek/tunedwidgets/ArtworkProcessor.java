@@ -872,84 +872,10 @@ public final class ArtworkProcessor {
         int optW = isVertical ? Math.max(240, outW) : Math.max(320, outW);
         int optH = isVertical ? Math.max(240, outH) : Math.max(140, outH);
 
-        // 1. Render crisp digit alpha mask using selected font & style.
-        Bitmap maskBmp = Bitmap.createBitmap(optW, optH, Bitmap.Config.ARGB_8888);
-        Canvas maskCanvas = new Canvas(maskBmp);
-        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        textPaint.setColor(0xFFFFFFFF);
-        textPaint.setTextAlign(Paint.Align.LEFT);
-        textPaint.setTypeface(resolveClockTypeface(fontIndex));
-
-        float sizeScale = Math.max(0.60f, Math.min(1.30f, hSizePercent / 100f));
-        float hSpacing = Math.max(0f, Math.min(0.30f, hSpacingPercent / 100f));
-        textPaint.setLetterSpacing(isVertical ? 0.05f : hSpacing);
-
-        float maxW = optW * (isVertical ? Math.min(0.95f, 0.86f * Math.min(1.10f, sizeScale)) : Math.min(0.96f, 0.90f * Math.min(1.07f, sizeScale)));
-        float maxTotalH = optH * (isVertical ? Math.min(0.94f, 0.86f * sizeScale) : Math.min(0.92f, 0.78f * sizeScale));
-        float gapPct = Math.max(2f, Math.min(24f, hSpacingPercent)) / 100f;
-        float lineGap = isVertical ? Math.max(optH * gapPct, 8f) : 0f;
-        float textSize = isVertical ? optH * Math.min(0.56f, 0.44f * sizeScale) : optH * Math.min(1.10f, 0.80f * sizeScale);
-        textPaint.setTextSize(textSize);
-
-        // Measure actual inked bounds so digits never overlap vertically or horizontally in any font.
-        Rect[] lineBounds = new Rect[lines.length];
-        float maxMeasuredW = 1f;
-        float totalMeasuredH = 0f;
-        for (int i = 0; i < lines.length; i++) {
-            Rect b = new Rect();
-            String s = lines[i] == null ? "" : lines[i];
-            textPaint.getTextBounds(s, 0, s.length(), b);
-            lineBounds[i] = b;
-            maxMeasuredW = Math.max(maxMeasuredW, b.width());
-            totalMeasuredH += b.height();
-            if (i < lines.length - 1) {
-                totalMeasuredH += lineGap;
-            }
-        }
-        float availHForGlyphs = Math.max(1f, maxTotalH - lineGap * (lines.length - 1));
-        float rawGlyphH = Math.max(1f, totalMeasuredH - lineGap * (lines.length - 1));
-        float fitScale = Math.min(maxW / maxMeasuredW, availHForGlyphs / rawGlyphH);
-        if (fitScale < 1f) {
-            textSize *= fitScale;
-            textPaint.setTextSize(textSize);
-        }
-
-        if (visualStyle == AppPrefs.VCLOCK_STYLE_OUTLINE) {
-            textPaint.setStyle(Paint.Style.STROKE);
-            textPaint.setStrokeWidth(Math.max(4f, textSize * 0.042f));
-            textPaint.setStrokeJoin(Paint.Join.ROUND);
-        }
-        float strokePad = (visualStyle == AppPrefs.VCLOCK_STYLE_OUTLINE) ? textPaint.getStrokeWidth() * 0.6f : 0f;
-
-        // Re-measure exact pixel bounds at the final textSize.
-        float blockH = strokePad;
-        for (int i = 0; i < lines.length; i++) {
-            Rect b = new Rect();
-            String s = lines[i] == null ? "" : lines[i];
-            textPaint.getTextBounds(s, 0, s.length(), b);
-            lineBounds[i] = b;
-            blockH += b.height();
-            if (i < lines.length - 1) {
-                blockH += lineGap;
-            }
-        }
-        blockH += strokePad;
-
-        float[] lineX = new float[lines.length];
-        float[] lineY = new float[lines.length];
-        float curTop = (optH - blockH) * 0.5f + strokePad;
-        for (int i = 0; i < lines.length; i++) {
-            Rect b = lineBounds[i];
-            lineX[i] = optW * 0.5f - (b.left + b.right) * 0.5f;
-            lineY[i] = curTop - b.top;
-            curTop += b.height() + lineGap;
-        }
-
-        for (int i = 0; i < lines.length; i++) {
-            if (lines[i] != null) {
-                maskCanvas.drawText(lines[i], lineX[i], lineY[i], textPaint);
-            }
-        }
+        ClockGlyphs glyphs = clockGlyphs(optW, optH, lines, fontIndex, visualStyle, hSizePercent, hSpacingPercent);
+        Bitmap maskBmp = glyphs.mask;
+        Paint textPaint = glyphs.paint;
+        float[] lineX = glyphs.x, lineY = glyphs.y;
 
         // Fast path for non-refractive clean styles (Frosted Light / Accent Glow).
         if (visualStyle == AppPrefs.VCLOCK_STYLE_SOLID_LIGHT || visualStyle == AppPrefs.VCLOCK_STYLE_ACCENT_GLOW) {
@@ -1652,5 +1578,103 @@ public final class ArtworkProcessor {
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         out.setPixels(pix, 0, w, 0, 0, w, h);
         return out;
+    }
+
+    static final class ClockGlyphs {
+        final Bitmap mask;
+        final Paint paint;
+        final float[] x, y;
+
+        ClockGlyphs(Bitmap mask, Paint paint, float[] x, float[] y) {
+            this.mask = mask;
+            this.paint = paint;
+            this.x = x;
+            this.y = y;
+        }
+    }
+
+    static ClockGlyphs clockGlyphs(int optW, int optH, String[] lines, int fontIndex,
+            int visualStyle, int hSizePercent, int hSpacingPercent) {
+        boolean isVertical = lines.length > 1;
+        // 1. Render crisp digit alpha mask using selected font & style.
+        Bitmap maskBmp = Bitmap.createBitmap(optW, optH, Bitmap.Config.ARGB_8888);
+        Canvas maskCanvas = new Canvas(maskBmp);
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setColor(0xFFFFFFFF);
+        textPaint.setTextAlign(Paint.Align.LEFT);
+        textPaint.setTypeface(resolveClockTypeface(fontIndex));
+
+        float sizeScale = Math.max(0.60f, Math.min(1.30f, hSizePercent / 100f));
+        float hSpacing = Math.max(0f, Math.min(0.30f, hSpacingPercent / 100f));
+        textPaint.setLetterSpacing(isVertical ? 0.05f : hSpacing);
+
+        float maxW = optW * (isVertical ? Math.min(0.95f, 0.86f * Math.min(1.10f, sizeScale)) : Math.min(0.96f, 0.90f * Math.min(1.07f, sizeScale)));
+        float maxTotalH = optH * (isVertical ? Math.min(0.94f, 0.86f * sizeScale) : Math.min(0.92f, 0.78f * sizeScale));
+        float gapPct = Math.max(2f, Math.min(24f, hSpacingPercent)) / 100f;
+        float lineGap = isVertical ? Math.max(optH * gapPct, 8f) : 0f;
+        float textSize = isVertical ? optH * Math.min(0.56f, 0.44f * sizeScale) : optH * Math.min(1.10f, 0.80f * sizeScale);
+        textPaint.setTextSize(textSize);
+
+        // Measure actual inked bounds so digits never overlap vertically or horizontally in any font.
+        Rect[] lineBounds = new Rect[lines.length];
+        float maxMeasuredW = 1f;
+        float totalMeasuredH = 0f;
+        for (int i = 0; i < lines.length; i++) {
+            Rect b = new Rect();
+            String s = lines[i] == null ? "" : lines[i];
+            textPaint.getTextBounds(s, 0, s.length(), b);
+            lineBounds[i] = b;
+            maxMeasuredW = Math.max(maxMeasuredW, b.width());
+            totalMeasuredH += b.height();
+            if (i < lines.length - 1) {
+                totalMeasuredH += lineGap;
+            }
+        }
+        float availHForGlyphs = Math.max(1f, maxTotalH - lineGap * (lines.length - 1));
+        float rawGlyphH = Math.max(1f, totalMeasuredH - lineGap * (lines.length - 1));
+        float fitScale = Math.min(maxW / maxMeasuredW, availHForGlyphs / rawGlyphH);
+        if (fitScale < 1f) {
+            textSize *= fitScale;
+            textPaint.setTextSize(textSize);
+        }
+
+        if (visualStyle == AppPrefs.VCLOCK_STYLE_OUTLINE) {
+            textPaint.setStyle(Paint.Style.STROKE);
+            textPaint.setStrokeWidth(Math.max(4f, textSize * 0.042f));
+            textPaint.setStrokeJoin(Paint.Join.ROUND);
+        }
+        float strokePad = (visualStyle == AppPrefs.VCLOCK_STYLE_OUTLINE) ? textPaint.getStrokeWidth() * 0.6f : 0f;
+
+        // Re-measure exact pixel bounds at the final textSize.
+        float blockH = strokePad;
+        for (int i = 0; i < lines.length; i++) {
+            Rect b = new Rect();
+            String s = lines[i] == null ? "" : lines[i];
+            textPaint.getTextBounds(s, 0, s.length(), b);
+            lineBounds[i] = b;
+            blockH += b.height();
+            if (i < lines.length - 1) {
+                blockH += lineGap;
+            }
+        }
+        blockH += strokePad;
+
+        float[] lineX = new float[lines.length];
+        float[] lineY = new float[lines.length];
+        float curTop = (optH - blockH) * 0.5f + strokePad;
+        for (int i = 0; i < lines.length; i++) {
+            Rect b = lineBounds[i];
+            lineX[i] = optW * 0.5f - (b.left + b.right) * 0.5f;
+            lineY[i] = curTop - b.top;
+            curTop += b.height() + lineGap;
+        }
+
+        for (int i = 0; i < lines.length; i++) {
+            if (lines[i] != null) {
+                maskCanvas.drawText(lines[i], lineX[i], lineY[i], textPaint);
+            }
+        }
+
+        return new ClockGlyphs(maskBmp, textPaint, lineX, lineY);
     }
 }
