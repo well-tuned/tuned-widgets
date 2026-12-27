@@ -56,7 +56,7 @@ public class WidgetBoundsAccessibilityService extends AccessibilityService {
         if (active == null) return;
         active.moving = true;
         active.handler.removeCallbacks(active.resumeScanning);
-        active.handler.postDelayed(active.resumeScanning, 8000);
+        active.handler.postDelayed(active.resumeScanning, 2500);
     }
 
     static void afterSwipe() {
